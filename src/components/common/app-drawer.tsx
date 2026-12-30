@@ -16,11 +16,12 @@ import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
 interface MenuItem {
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
-  route: '/(main)/home' | '/(main)/settings';
+  route: '/(main)/home' | '/(main)/duas' | '/(main)/settings';
 }
 
 const MENU_ITEMS: MenuItem[] = [
   { label: 'Home', icon: 'home', route: '/(main)/home' },
+  { label: 'My Duas', icon: 'heart', route: '/(main)/duas' },
   { label: 'Settings', icon: 'settings', route: '/(main)/settings' },
 ];
 

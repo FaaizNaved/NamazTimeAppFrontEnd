@@ -91,7 +91,7 @@ export default function SettingsScreen() {
           text: 'Continue',
           style: 'destructive',
           onPress: async () => {
-            await notificationService.cancelAllScheduled();
+            await notificationService.cancelAdhanAlarms();
             await storageService.clearLocation();
             router.replace('/location-setup');
           },

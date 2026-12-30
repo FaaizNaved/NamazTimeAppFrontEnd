@@ -24,6 +24,9 @@ type NotificationsModule = typeof import('expo-notifications');
 let notificationsModule: NotificationsModule | null = null;
 let handlerConfigured = false;
 
+/** Dua reminders use this prefix so that refreshing adhan alarms leaves them alone. */
+export const DUA_NOTIFICATION_PREFIX = 'dua-';
+
 async function loadNotifications(): Promise<NotificationsModule | null> {
   if (isExpoGo) return null;
 
@@ -33,9 +36,10 @@ async function loadNotifications(): Promise<NotificationsModule | null> {
 
   if (!handlerConfigured) {
     notificationsModule.setNotificationHandler({
-      handleNotification: async () => ({
+      handleNotification: async (notification) => ({
         shouldShowAlert: true,
-        shouldPlaySound: false,
+        // The adhan is played by the app itself; dua reminders use the normal sound.
+        shouldPlaySound: notification.request.content.data?.type === 'dua',
         shouldSetBadge: false,
         shouldShowBanner: true,
         shouldShowList: true,
@@ -96,10 +100,16 @@ export const notificationService = {
     return status === 'granted';
   },
 
-  cancelAllScheduled: async () => {
+  /** Cancels every adhan alarm, keeping the user's dua reminders. */
+  cancelAdhanAlarms: async () => {
     const Notifications = await loadNotifications();
     if (!Notifications) return;
-    await Notifications.cancelAllScheduledNotificationsAsync();
+    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    await Promise.all(
+      scheduled
+        .filter((item) => !item.identifier.startsWith(DUA_NOTIFICATION_PREFIX))
+        .map((item) => Notifications.cancelScheduledNotificationAsync(item.identifier))
+    );
   },
 
   schedulePrayerNotifications: async (
@@ -210,7 +220,7 @@ export async function scheduleLocalAlarmsForLocation(
   if (!isExpoGo) {
     const granted = await notificationService.requestPermissions();
     if (granted) {
-      await notificationService.cancelAllScheduled();
+      await notificationService.cancelAdhanAlarms();
 
       const upcoming = await prayerTimeApi.getUpcomingPrayerTimes(code, SCHEDULE_AHEAD_DAYS);
       const daysToSchedule = upcoming.length > 0 ? upcoming : [times];

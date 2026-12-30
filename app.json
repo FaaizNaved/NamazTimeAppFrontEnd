@@ -62,10 +62,27 @@
       [
         "expo-av",
         {
-          "microphonePermission": false
+          "microphonePermission": "Allow $(PRODUCT_NAME) to listen to a dua and write it down for you."
         }
       ],
-      "expo-background-fetch"
+      "expo-background-fetch",
+      "expo-video",
+      "@react-native-community/datetimepicker",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow $(PRODUCT_NAME) to pick images and videos of your duas.",
+          "cameraPermission": false,
+          "microphonePermission": "Allow $(PRODUCT_NAME) to listen to a dua and write it down for you."
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow $(PRODUCT_NAME) to listen to a dua and write it down for you.",
+          "speechRecognitionPermission": "Allow $(PRODUCT_NAME) to turn a spoken dua into text."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
