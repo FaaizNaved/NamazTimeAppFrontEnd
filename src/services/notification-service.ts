@@ -137,27 +137,9 @@ export const notificationService = {
       const triggerDate = parseTimeOnDate(timeValue, baseDate);
       if (!triggerDate) continue;
 
-      // Handle timing: if the trigger time is in the past, we still want to play it
-      // (better late than never) but adjust for same-day prayers only
-      const now = Date.now();
-      const triggerTime = triggerDate.getTime();
-
-      if (triggerTime <= now) {
-        // Trigger time is in the past
-        // Check if it's from today (within 24 hours)
-        const todayStart = new Date();
-        todayStart.setHours(0, 0, 0, 0);
-        const todayEnd = new Date(todayStart);
-        todayEnd.setDate(todayStart.getDate() + 1);
-
-        if (triggerTime >= todayStart.getTime() && triggerTime < todayEnd.getTime()) {
-          // It's from today, play it now (or very soon)
-          triggerDate.setTime(now + 1000); // Play 1 second from now
-        } else {
-          // It's from a previous day, skip it (genuinely missed prayer)
-          continue;
-        }
-      }
+      // This runs every time Home opens, so a prayer that has already passed must
+      // be skipped; otherwise its adhan would play again on each visit.
+      if (triggerDate.getTime() <= Date.now()) continue;
 
       const dateKey = triggerDate.toISOString().slice(0, 10);
 
