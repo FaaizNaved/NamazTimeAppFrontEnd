@@ -1,3 +1,5 @@
+import type { Translate } from '@/services/language';
+
 /** Umm al-Qura months from 1 Muharram 1446 (days since 1970) to the end of 1499: "1" is a 30-day month, "0" 29 days. */
 const FIRST_DAY = 19911;
 const FIRST_YEAR = 1446;
@@ -12,6 +14,10 @@ const LONG_MONTHS =
 export const HIJRI_MONTHS = [
   'Muharram', 'Safar', "Rabi' al-Awwal", "Rabi' al-Thani", 'Jumada al-Ula', 'Jumada al-Thaniyah',
   'Rajab', "Sha'ban", 'Ramadan', 'Shawwal', "Dhu al-Qa'dah", 'Dhu al-Hijjah',
+];
+const HIJRI_MONTHS_URDU = [
+  'محرم', 'صفر', 'ربیع الاول', 'ربیع الثانی', 'جمادی الاولیٰ', 'جمادی الثانیہ',
+  'رجب', 'شعبان', 'رمضان', 'شوال', 'ذوالقعدہ', 'ذوالحجہ',
 ];
 export const RAMADAN = 9;
 
@@ -52,24 +58,28 @@ export function hijriMonthLength(year: number, month: number): number {
 export const defaultHijriAdjust = (countryCode?: string) =>
   ['IN', 'PK', 'BD'].includes(countryCode ?? '') ? -1 : 0;
 
-export const formatHijri = (h: HijriDate) => `${h.day} ${HIJRI_MONTHS[h.month - 1]} ${h.year}`;
+export const formatHijri = (h: HijriDate, t: Translate) =>
+  t(
+    `${h.day} ${HIJRI_MONTHS[h.month - 1]} ${h.year}`,
+    `${h.day} ${HIJRI_MONTHS_URDU[h.month - 1]} ${h.year}`
+  );
 
-const EVENTS: [month: number, day: number, name: string][] = [
-  [1, 1, 'Islamic New Year'],
-  [1, 10, 'Day of Ashura (Sunnah fast, with the 9th or 11th)'],
-  [3, 12, "12 Rabi' al-Awwal"],
-  [7, 27, '27 Rajab'],
-  [8, 15, "15 Sha'ban"],
-  [9, 1, 'Ramadan begins'],
-  [9, 21, 'Last ten nights: seek Laylat al-Qadr'],
-  [10, 1, 'Eid al-Fitr'],
-  [12, 1, 'First ten days of Dhu al-Hijjah'],
-  [12, 9, 'Day of Arafah (Sunnah fast)'],
-  [12, 10, 'Eid al-Adha'],
+const EVENTS: [month: number, day: number, name: [english: string, urdu: string]][] = [
+  [1, 1, ['Islamic New Year', 'اسلامی نیا سال']],
+  [1, 10, ['Day of Ashura (Sunnah fast, with the 9th or 11th)', 'یومِ عاشورہ (9 یا 11 کے ساتھ سنت روزہ)']],
+  [3, 12, ["12 Rabi' al-Awwal", '12 ربیع الاول']],
+  [7, 27, ['27 Rajab', '27 رجب']],
+  [8, 15, ["15 Sha'ban", '15 شعبان']],
+  [9, 1, ['Ramadan begins', 'رمضان کا آغاز']],
+  [9, 21, ['Last ten nights: seek Laylat al-Qadr', 'آخری دس راتیں: لیلۃ القدر تلاش کریں']],
+  [10, 1, ['Eid al-Fitr', 'عید الفطر']],
+  [12, 1, ['First ten days of Dhu al-Hijjah', 'ذوالحجہ کے پہلے دس دن']],
+  [12, 9, ['Day of Arafah (Sunnah fast)', 'یومِ عرفہ (سنت روزہ)']],
+  [12, 10, ['Eid al-Adha', 'عید الاضحیٰ']],
 ];
 
 /** The next year of Islamic dates, soonest first, with the coming white days (13 to 15) fast. */
-export function upcomingEvents(today: number, adjust: number): { name: string; day: number }[] {
+export function upcomingEvents(today: number, adjust: number): { name: [english: string, urdu: string]; day: number }[] {
   const now = toHijri(today, adjust);
   if (!now) return [];
   const events = [now.year, now.year + 1].flatMap((year) =>
@@ -79,7 +89,10 @@ export function upcomingEvents(today: number, adjust: number): { name: string; d
   const white = [{ year: now.year, month: now.month }, nextMonth]
     // Fasting is not allowed on 13 Dhu al-Hijjah, and all of Ramadan is fasted.
     .filter((m) => m.month !== 12 && m.month !== RAMADAN)
-    .map((m) => ({ name: 'White days: Sunnah fasts on the 13th, 14th and 15th', day: fromHijri({ ...m, day: 13 }, adjust) }))
+    .map((m) => ({
+      name: ['White days: Sunnah fasts on the 13th, 14th and 15th', 'ایامِ بیض: 13، 14 اور 15 کے سنت روزے'] as [string, string],
+      day: fromHijri({ ...m, day: 13 }, adjust),
+    }))
     .find((e) => e.day >= today);
   return [...events, ...(white ? [white] : [])]
     .filter((e) => e.day >= today && e.day < today + 355)

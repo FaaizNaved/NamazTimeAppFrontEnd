@@ -5,13 +5,15 @@ import { Href, router } from 'expo-router';
 import { isAdhanPlaying, playAdhan, stopAdhan } from '@/services/adhan-player';
 import { quranPlayer } from '@/services/quran-player';
 import { updateJournal } from '@/services/journal';
-import type { PrayerKey } from '@/services/prayer-times';
+import { getTranslate } from '@/services/language';
+import type { PrayerKey } from '@/constants/prayers';
 import { isExpoGo } from '@/utils/runtime';
 
 export const ADHAN_CATEGORY_ID = 'adhan-alarm';
 export const STOP_ADHAN_ACTION = 'STOP_ADHAN';
 export const CHANNEL_DEFAULT = 'adhan_alarm_default';
 export const CHANNEL_FAJR = 'adhan_alarm_fajr';
+export const CHANNEL_SILENT = 'prayer_time_silent';
 export const CHANNEL_JUMUAH = 'jumuah_reminder';
 export const JUMUAH_CATEGORY_ID = 'jumuah-reminder';
 export const CHANNEL_PRAYED = 'prayed_reminder';
@@ -76,11 +78,12 @@ export function markAppReady() {
 
 export async function setupAdhanNotificationInfrastructure() {
   if (isExpoGo) return;
+  const t = getTranslate();
 
   await Notifications.setNotificationCategoryAsync(ADHAN_CATEGORY_ID, [
     {
       identifier: STOP_ADHAN_ACTION,
-      buttonTitle: 'Stop',
+      buttonTitle: t('Stop', 'روکیں'),
       options: {
         isDestructive: true,
         opensAppToForeground: false,
@@ -89,30 +92,30 @@ export async function setupAdhanNotificationInfrastructure() {
   ]);
 
   await Notifications.setNotificationCategoryAsync(JUMUAH_CATEGORY_ID, [
-    { identifier: 'JUMUAH_PLAY', buttonTitle: 'Play Surah Al-Kahf' },
+    { identifier: 'JUMUAH_PLAY', buttonTitle: t('Play Surah Al-Kahf', 'سورۃ الکہف چلائیں') },
     {
       identifier: JUMUAH_LATER_ACTION,
-      buttonTitle: 'Not now',
+      buttonTitle: t('Not now', 'ابھی نہیں'),
       options: { opensAppToForeground: false },
     },
   ]);
 
   await Notifications.setNotificationCategoryAsync(PRAYED_CATEGORY_ID, [
-    { identifier: PRAYED_ACTION, buttonTitle: 'Yes, prayed', options: { opensAppToForeground: false } },
-    { identifier: NOT_YET_ACTION, buttonTitle: 'Not yet', options: { opensAppToForeground: false } },
+    { identifier: PRAYED_ACTION, buttonTitle: t('Yes, prayed', 'جی، پڑھ لی'), options: { opensAppToForeground: false } },
+    { identifier: NOT_YET_ACTION, buttonTitle: t('Not yet', 'ابھی نہیں'), options: { opensAppToForeground: false } },
   ]);
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(CHANNEL_PRAYED, {
-      name: 'Have you prayed?',
+      name: t('Prayer reminder', 'نماز کی یاد دہانی'),
       importance: Notifications.AndroidImportance.HIGH,
     });
     await Notifications.setNotificationChannelAsync(CHANNEL_JUMUAH, {
-      name: "Jumu'ah reminder",
+      name: t("Jumu'ah reminder", 'جمعہ کی یاد دہانی'),
       importance: Notifications.AndroidImportance.HIGH,
     });
     await Notifications.setNotificationChannelAsync(CHANNEL_DEFAULT, {
-      name: 'Adhan Alarm',
+      name: t('Adhan Alarm', 'اذان'),
       importance: Notifications.AndroidImportance.MAX,
       sound: 'azan_default',
       audioAttributes: {
@@ -124,8 +127,16 @@ export async function setupAdhanNotificationInfrastructure() {
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
     });
 
+    // Used while the adhan is switched off: a normal notification without sound.
+    await Notifications.setNotificationChannelAsync(CHANNEL_SILENT, {
+      name: t('Prayer time (no adhan)', 'نماز کا وقت (بغیر اذان)'),
+      importance: Notifications.AndroidImportance.HIGH,
+      sound: null,
+      vibrationPattern: [0, 250],
+    });
+
     await Notifications.setNotificationChannelAsync(CHANNEL_FAJR, {
-      name: 'Fajr Adhan Alarm',
+      name: t('Fajr Adhan Alarm', 'فجر کی اذان'),
       importance: Notifications.AndroidImportance.MAX,
       sound: 'azan_fajr',
       audioAttributes: {
@@ -177,6 +188,8 @@ function handleResponse(response: Notifications.NotificationResponse) {
     open('/(main)/read?surah=18&autoplay=1');
   } else if (data?.type === 'prayed' && response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) {
     open('/(main)/tracker');
+  } else if (data?.type === 'dua' && typeof data.duaId === 'string') {
+    open({ pathname: '/(main)/duas/[id]', params: { id: data.duaId } });
   } else if (isAdhanPayload(data) && Date.now() - date < ADHAN_FRESH_MS && !isAdhanPlaying()) {
     void playAdhan(String(data.sound ?? data.prayer ?? ''), Number(data.volume ?? 80));
   }

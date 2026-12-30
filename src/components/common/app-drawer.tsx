@@ -12,28 +12,33 @@ import { useRouter, usePathname } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useDrawer } from './drawer-context';
 import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
+import { useTranslate } from '@/contexts/language-context';
 import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { appVersion } from '@/utils/runtime';
 
 interface MenuItem {
-  label: string;
+  label: [english: string, urdu: string];
   icon: keyof typeof Ionicons.glyphMap;
-  route: `/(main)/${'home' | 'quran' | 'learn' | 'tracker' | 'tasbih' | 'duas' | 'calendar' | 'qibla' | 'settings'}`;
+  route: `/(main)/${'home' | 'quran' | 'learn' | 'tracker' | 'tasbih' | 'duas' | 'library' | 'calendar' | 'qibla' | 'settings' | 'about'}`;
 }
 
 const MENU_ITEMS: MenuItem[] = [
-  { label: 'Home', icon: 'home', route: '/(main)/home' },
-  { label: 'Quran', icon: 'book', route: '/(main)/quran' },
-  { label: 'Learn Namaz', icon: 'school', route: '/(main)/learn' },
-  { label: 'Namaz Tracker', icon: 'checkmark-done', route: '/(main)/tracker' },
-  { label: 'Tasbih', icon: 'finger-print', route: '/(main)/tasbih' },
-  { label: 'Duas and 99 Names', icon: 'heart', route: '/(main)/duas' },
-  { label: 'Islamic Calendar', icon: 'calendar', route: '/(main)/calendar' },
-  { label: 'Qibla', icon: 'compass', route: '/(main)/qibla' },
-  { label: 'Settings', icon: 'settings', route: '/(main)/settings' },
+  { label: ['Home', 'ہوم'], icon: 'home', route: '/(main)/home' },
+  { label: ['Quran', 'قرآن'], icon: 'book', route: '/(main)/quran' },
+  { label: ['Learn Namaz', 'نماز سیکھیں'], icon: 'school', route: '/(main)/learn' },
+  { label: ['Namaz Tracker', 'نماز ٹریکر'], icon: 'checkmark-done', route: '/(main)/tracker' },
+  { label: ['Tasbih', 'تسبیح'], icon: 'finger-print', route: '/(main)/tasbih' },
+  { label: ['Surah & Dua', 'سورتیں اور دعائیں'], icon: 'library', route: '/(main)/library' },
+  { label: ['My Duas', 'میری دعائیں'], icon: 'heart', route: '/(main)/duas' },
+  { label: ['Islamic Calendar', 'اسلامی کیلنڈر'], icon: 'calendar', route: '/(main)/calendar' },
+  { label: ['Qibla', 'قبلہ'], icon: 'compass', route: '/(main)/qibla' },
+  { label: ['Settings', 'ترتیبات'], icon: 'settings', route: '/(main)/settings' },
+  { label: ['About Us', 'ہمارے بارے میں'], icon: 'information-circle', route: '/(main)/about' },
 ];
 
 export function AppDrawer({ children }: { children: React.ReactNode }) {
   const { isOpen, closeDrawer } = useDrawer();
+  const t = useTranslate();
   const router = useRouter();
   const pathname = usePathname();
   const colorScheme = useAppColorScheme();
@@ -45,9 +50,10 @@ export function AppDrawer({ children }: { children: React.ReactNode }) {
 
   const navigateTo = (route: MenuItem['route']) => {
     closeDrawer();
-    if (pathname !== route) {
-      router.replace(route);
-    }
+    if (pathname === route.replace('/(main)', '')) return;
+    // Home stays underneath, so Back from any screen returns to it instead of closing the app.
+    if (pathname === '/home') router.push(route);
+    else router.dismissTo(route);
   };
 
   return (
@@ -83,9 +89,11 @@ export function AppDrawer({ children }: { children: React.ReactNode }) {
               >
                 <MaterialCommunityIcons name="mosque" size={40} color={theme.primary} />
               </View>
-              <Text style={[styles.drawerTitle, { color: theme.primary }]}>Namaz Time</Text>
+              <Text style={[styles.drawerTitle, { color: theme.primary }]}>
+                {t('Namaz Time', 'نماز ٹائم')}
+              </Text>
               <Text style={[styles.drawerSubtitle, { color: theme.textSecondary }]}>
-                Prayer Companion
+                {t('Prayer Companion', 'نماز کا ساتھی')}
               </Text>
             </View>
 
@@ -102,14 +110,14 @@ export function AppDrawer({ children }: { children: React.ReactNode }) {
                   >
                     <Ionicons name={item.icon} size={22} color={theme.primary} />
                   </View>
-                  <Text style={[styles.menuLabel, { color: theme.text }]}>{item.label}</Text>
+                  <Text style={[styles.menuLabel, { color: theme.text }]}>{t(...item.label)}</Text>
                   <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
                 </TouchableOpacity>
               ))}
             </ScrollView>
 
             <View style={styles.drawerFooter}>
-              <Text style={[styles.footerText, { color: theme.textMuted }]}>v1.0.0</Text>
+              <Text style={[styles.footerText, { color: theme.textMuted }]}>v{appVersion}</Text>
             </View>
           </View>
         </View>
@@ -161,12 +169,10 @@ const styles = StyleSheet.create({
   drawerTitle: {
     fontSize: 22,
     fontWeight: '700',
-    letterSpacing: 0.5,
   },
   drawerSubtitle: {
     fontSize: 13,
     marginTop: 4,
-    letterSpacing: 0.3,
   },
   menuContainer: {
     flex: 1,

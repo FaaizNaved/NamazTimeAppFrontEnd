@@ -1,10 +1,13 @@
 import * as SecureStore from 'expo-secure-store';
+import type { Language } from '@/services/language';
 
 const KEYS = {
   LOCATION: 'namaz_location',
   NOTIFICATION_PREFS: 'namaz_notification_prefs',
   THEME_MODE: 'namaz_theme_mode',
   SETTINGS: 'namaz_settings',
+  ADHAN_ENABLED: 'namaz_adhan_enabled',
+  LANGUAGE: 'namaz_language',
 };
 
 export type ThemeMode = 'light' | 'dark' | 'system';
@@ -98,6 +101,28 @@ export const storageService = {
   getNotificationPrefs: async (): Promise<PrayerNotificationPrefs> => {
     const value = await SecureStore.getItemAsync(KEYS.NOTIFICATION_PREFS);
     return value ? JSON.parse(value) : DEFAULT_PREFS;
+  },
+
+  saveAdhanEnabled: async (enabled: boolean): Promise<void> => {
+    await SecureStore.setItemAsync(KEYS.ADHAN_ENABLED, String(enabled));
+  },
+
+  /** Off until the user turns it on: many people already hear a nearby mosque. */
+  getAdhanEnabled: async (): Promise<boolean> =>
+    (await SecureStore.getItemAsync(KEYS.ADHAN_ENABLED)) === 'true',
+
+  saveLanguage: async (language: Language): Promise<void> => {
+    await SecureStore.setItemAsync(KEYS.LANGUAGE, language);
+  },
+
+  /** Urdu and English together until the user chooses. */
+  getLanguage: (): Language => {
+    try {
+      const value = SecureStore.getItem(KEYS.LANGUAGE);
+      return value === 'ur' || value === 'en' ? value : 'both';
+    } catch {
+      return 'both';
+    }
   },
 
   saveThemeMode: async (mode: ThemeMode): Promise<void> => {

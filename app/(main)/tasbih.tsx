@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, Vibration, View } from 'react-native';
 import { Colors, Spacing, BorderRadius } from '@/constants/theme';
+import { useTranslate } from '@/contexts/language-context';
 import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
 import { ScreenHeader } from '@/components/common/screen-header';
 import { updateJournal, useJournal } from '@/services/journal';
@@ -9,17 +10,17 @@ import { dateKeyOf } from '@/services/prayer-times';
 interface Dhikr {
   arabic: string;
   roman: string;
-  meaning: string;
+  meaning: [english: string, urdu: string];
   count: number;
 }
 
-const SUBHANALLAH = { arabic: 'سُبْحَانَ اللَّهِ', roman: 'SubhanAllah', meaning: 'اللہ پاک ہے · Glory be to Allah' };
-const ALHAMDULILLAH = { arabic: 'الْحَمْدُ لِلَّهِ', roman: 'Alhamdulillah', meaning: 'سب تعریف اللہ کے لیے ہے · All praise is for Allah' };
-const ALLAHU_AKBAR = { arabic: 'اللَّهُ أَكْبَرُ', roman: 'Allahu Akbar', meaning: 'اللہ سب سے بڑا ہے · Allah is the Greatest' };
+const SUBHANALLAH: Omit<Dhikr, 'count'> = { arabic: 'سُبْحَانَ اللَّهِ', roman: 'SubhanAllah', meaning: ['Glory be to Allah', 'اللہ پاک ہے'] };
+const ALHAMDULILLAH: Omit<Dhikr, 'count'> = { arabic: 'الْحَمْدُ لِلَّهِ', roman: 'Alhamdulillah', meaning: ['All praise is for Allah', 'سب تعریف اللہ کے لیے ہے'] };
+const ALLAHU_AKBAR: Omit<Dhikr, 'count'> = { arabic: 'اللَّهُ أَكْبَرُ', roman: 'Allahu Akbar', meaning: ['Allah is the Greatest', 'اللہ سب سے بڑا ہے'] };
 
-const SETS: { name: string; steps: Dhikr[] }[] = [
+const SETS: { name: [english: string, urdu: string]; steps: Dhikr[] }[] = [
   {
-    name: 'After namaz',
+    name: ['After namaz', 'نماز کے بعد'],
     steps: [
       { ...SUBHANALLAH, count: 33 },
       { ...ALHAMDULILLAH, count: 33 },
@@ -27,25 +28,26 @@ const SETS: { name: string; steps: Dhikr[] }[] = [
     ],
   },
   {
-    name: 'Istighfar',
-    steps: [{ arabic: 'أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ', roman: 'Astaghfirullaha wa atubu ilayh', meaning: 'میں اللہ سے بخشش مانگتا ہوں اور اس کی طرف توبہ کرتا ہوں · I ask Allah for forgiveness and turn to Him', count: 100 }],
+    name: ['Istighfar', 'استغفار'],
+    steps: [{ arabic: 'أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ', roman: 'Astaghfirullaha wa atubu ilayh', meaning: ['I ask Allah for forgiveness and turn to Him', 'میں اللہ سے بخشش مانگتا ہوں اور اس کی طرف توبہ کرتا ہوں'], count: 100 }],
   },
   {
-    name: 'Durood',
-    steps: [{ arabic: 'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ', roman: "Allahumma salli wa sallim 'ala nabiyyina Muhammad", meaning: 'اے اللہ! ہمارے نبی محمد ﷺ پر درود و سلام بھیج · O Allah, send peace and blessings on our Prophet Muhammad', count: 100 }],
+    name: ['Durood', 'درود'],
+    steps: [{ arabic: 'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ', roman: "Allahumma salli wa sallim 'ala nabiyyina Muhammad", meaning: ['O Allah, send peace and blessings on our Prophet Muhammad', 'اے اللہ! ہمارے نبی محمد ﷺ پر درود و سلام بھیج'], count: 100 }],
   },
   {
-    name: 'SubhanAllahi wa bihamdihi',
-    steps: [{ arabic: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', roman: 'SubhanAllahi wa bihamdihi', meaning: 'اللہ پاک ہے اور اسی کی تعریف ہے · Glory and praise be to Allah', count: 100 }],
+    name: ['SubhanAllahi wa bihamdihi', 'سبحان اللہ وبحمدہ'],
+    steps: [{ arabic: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', roman: 'SubhanAllahi wa bihamdihi', meaning: ['Glory and praise be to Allah', 'اللہ پاک ہے اور اسی کی تعریف ہے'], count: 100 }],
   },
   {
-    name: 'Kalima',
-    steps: [{ arabic: 'لَا إِلٰهَ إِلَّا اللَّهُ', roman: 'La ilaha illallah', meaning: 'اللہ کے سوا کوئی معبود نہیں · There is no god but Allah', count: 100 }],
+    name: ['Kalima', 'کلمہ'],
+    steps: [{ arabic: 'لَا إِلٰهَ إِلَّا اللَّهُ', roman: 'La ilaha illallah', meaning: ['There is no god but Allah', 'اللہ کے سوا کوئی معبود نہیں'], count: 100 }],
   },
 ];
 
 export default function TasbihScreen() {
   const theme = Colors[useAppColorScheme()];
+  const t = useTranslate();
   const { tasbih } = useJournal();
   const [set, setSet] = useState(SETS[0]);
   const [stepIndex, setStepIndex] = useState(0);
@@ -80,8 +82,8 @@ export default function TasbihScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       <ScreenHeader
-        title="Tasbih"
-        subtitle={`Today ${tasbih.day === today ? tasbih.today : 0} · All time ${tasbih.total}`}
+        title={t('Tasbih', 'تسبیح')}
+        subtitle={`${t('Today', 'آج')} ${tasbih.day === today ? tasbih.today : 0}   ${t('All time', 'کل')} ${tasbih.total}`}
       />
       <ScrollView
         horizontal
@@ -91,7 +93,7 @@ export default function TasbihScreen() {
       >
         {SETS.map((s) => (
           <TouchableOpacity
-            key={s.name}
+            key={s.name[0]}
             style={[
               styles.chip,
               { borderColor: theme.primary, backgroundColor: s === set ? theme.primary : theme.card },
@@ -100,25 +102,25 @@ export default function TasbihScreen() {
             accessibilityRole="button"
             accessibilityState={{ selected: s === set }}
           >
-            <Text style={[styles.chipText, { color: s === set ? '#FFFFFF' : theme.primary }]}>{s.name}</Text>
+            <Text style={[styles.chipText, { color: s === set ? '#FFFFFF' : theme.primary }]}>{t(...s.name)}</Text>
           </TouchableOpacity>
         ))}
       </ScrollView>
 
-      <Pressable style={styles.pad} onPress={tap} accessibilityRole="button" accessibilityLabel={`Count ${step.roman}`}>
+      <Pressable style={styles.pad} onPress={tap} accessibilityRole="button" accessibilityLabel={`${t('Count', 'گنیں')} ${step.roman}`}>
         <Text style={[styles.arabic, { color: theme.text }]}>{step.arabic}</Text>
         <Text style={[styles.roman, { color: theme.text }]}>{step.roman}</Text>
-        <Text style={[styles.meaning, { color: theme.textSecondary }]}>{step.meaning}</Text>
+        <Text style={[styles.meaning, { color: theme.textSecondary }]}>{t(...step.meaning)}</Text>
         <View style={[styles.circle, { borderColor: theme.primary, backgroundColor: theme.card }]}>
           <Text style={[styles.count, { color: theme.primary }]}>{count}</Text>
-          <Text style={[styles.of, { color: theme.textSecondary }]}>of {step.count}</Text>
+          <Text style={[styles.of, { color: theme.textSecondary }]}>/ {step.count}</Text>
         </View>
         <Text style={[styles.hint, { color: theme.textSecondary }]}>
-          Tap anywhere to count. A long buzz means it is complete.
+          {t('Tap anywhere to count. A long buzz means it is complete.', 'گننے کے لیے کہیں بھی دبائیں۔ لمبی تھرتھراہٹ کا مطلب ہے مکمل۔')}
         </Text>
       </Pressable>
       <TouchableOpacity style={styles.reset} onPress={() => restart()} accessibilityRole="button">
-        <Text style={[styles.resetText, { color: theme.primary }]}>Start again</Text>
+        <Text style={[styles.resetText, { color: theme.primary }]}>{t('Start again', 'دوبارہ شروع')}</Text>
       </TouchableOpacity>
     </View>
   );

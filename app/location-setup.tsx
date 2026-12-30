@@ -13,6 +13,7 @@ import {
 import { useRouter } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
+import { useTranslate } from '@/contexts/language-context';
 import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
 import { DropdownPicker } from '@/components/common/dropdown-picker';
 import {
@@ -25,6 +26,7 @@ import { storageService } from '@/services/storage-service';
 
 export default function LocationSetupScreen() {
   const router = useRouter();
+  const t = useTranslate();
   const colorScheme = useAppColorScheme();
   const theme = Colors[colorScheme];
 
@@ -37,6 +39,9 @@ export default function LocationSetupScreen() {
 
   const states = COUNTRIES.find((c) => c.name === selectedCountry)?.states ?? [];
   const cities = states.find((s) => s.name === selectedState)?.cities ?? [];
+
+  // Opened from Settings: go back there. First start: there is nothing behind, so open Home.
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/(main)/home'));
 
   const chooseCountry = (country: string) => {
     setSelectedCountry(country);
@@ -59,7 +64,10 @@ export default function LocationSetupScreen() {
       setSelectedState(found.state);
       setSelectedCity(found.city);
     } else {
-      Alert.alert('PIN code not found', 'Please choose your state and city from the lists.');
+      Alert.alert(
+        t('PIN code not found', 'پن کوڈ نہیں ملا'),
+        t('Please choose your state and city from the lists.', 'اپنا صوبہ اور شہر فہرست سے چنیں۔')
+      );
     }
   };
 
@@ -68,15 +76,24 @@ export default function LocationSetupScreen() {
     const result = await detectLocation();
     setLocating(false);
     if (result === 'ok') {
-      router.replace('/(main)/home');
+      leave();
     } else if (result === 'denied') {
       Alert.alert(
-        'Location is off for this app',
-        'Allow it in your phone settings, or choose your city below.',
-        [{ text: 'Choose city' }, { text: 'Open settings', onPress: () => Linking.openSettings() }]
+        t('Location is off for this app', 'اس ایپ کے لیے لوکیشن بند ہے'),
+        t(
+          'Allow it in your phone settings, or choose your city below.',
+          'فون کی سیٹنگز میں اجازت دیں، یا نیچے اپنا شہر چنیں۔'
+        ),
+        [{ text: t('Choose city', 'شہر چنیں') }, { text: t('Open settings', 'سیٹنگز کھولیں'), onPress: () => Linking.openSettings() }]
       );
     } else {
-      Alert.alert('Could not find you', 'Turn on GPS and try again, or choose your city below.');
+      Alert.alert(
+        t('Could not find you', 'آپ کا مقام نہیں ملا'),
+        t(
+          'Turn on GPS and try again, or choose your city below.',
+          'جی پی ایس آن کر کے دوبارہ کوشش کریں، یا نیچے اپنا شہر چنیں۔'
+        )
+      );
     }
   };
 
@@ -86,9 +103,9 @@ export default function LocationSetupScreen() {
     try {
       setSaving(true);
       await storageService.saveLocation(location);
-      router.replace('/(main)/home');
+      leave();
     } catch {
-      Alert.alert('Error', 'Failed to save location.');
+      Alert.alert(t('Error', 'خرابی'), t('Failed to save location.', 'مقام محفوظ نہیں ہو سکا۔'));
     } finally {
       setSaving(false);
     }
@@ -119,10 +136,13 @@ export default function LocationSetupScreen() {
             <MaterialCommunityIcons name="mosque" size={56} color={theme.primary} />
           </View>
           <Text style={[styles.welcomeTitle, { color: theme.text }]}>
-            Assalamu Alaikum
+            {t('Assalamu Alaikum', 'السلام علیکم')}
           </Text>
           <Text style={[styles.welcomeSubtitle, { color: theme.textSecondary }]}>
-            Select your location to get accurate prayer times
+            {t(
+              'Select your location to get accurate prayer times.',
+              'نماز کے درست اوقات کے لیے اپنا مقام چنیں۔'
+            )}
           </Text>
         </View>
 
@@ -138,16 +158,20 @@ export default function LocationSetupScreen() {
             <Ionicons name="locate" size={20} color={theme.primary} />
           )}
           <Text style={[styles.gpsText, { color: theme.primary }]}>
-            {locating ? 'Finding your location...' : 'Use my current location'}
+            {locating
+              ? t('Finding your location', 'مقام تلاش ہو رہا ہے')
+              : t('Use my current location', 'میرا موجودہ مقام استعمال کریں')}
           </Text>
         </TouchableOpacity>
-        <Text style={[styles.orText, { color: theme.textSecondary }]}>or choose your city</Text>
+        <Text style={[styles.orText, { color: theme.textSecondary }]}>
+          {t('or choose your city', 'یا اپنا شہر چنیں')}
+        </Text>
 
         {/* Dropdowns */}
         <View style={styles.formSection}>
           <DropdownPicker
-            label="Country"
-            placeholder="Select your country"
+            label={t('Country', 'ملک')}
+            placeholder={t('Select your country', 'اپنا ملک چنیں')}
             items={COUNTRIES.map((c) => c.name)}
             selectedValue={selectedCountry}
             onSelect={chooseCountry}
@@ -159,7 +183,7 @@ export default function LocationSetupScreen() {
                 styles.pinInput,
                 { color: theme.text, backgroundColor: theme.card, borderColor: theme.border },
               ]}
-              placeholder="PIN code (optional, fills state and city)"
+              placeholder={t('PIN code (optional)', 'پن کوڈ (اختیاری)')}
               placeholderTextColor={theme.textMuted}
               keyboardType="number-pad"
               maxLength={6}
@@ -169,8 +193,8 @@ export default function LocationSetupScreen() {
           )}
 
           <DropdownPicker
-            label="State"
-            placeholder="Select your state"
+            label={t('State', 'صوبہ')}
+            placeholder={t('Select your state', 'اپنا صوبہ چنیں')}
             items={states.map((s) => s.name)}
             selectedValue={selectedState}
             onSelect={chooseState}
@@ -178,8 +202,8 @@ export default function LocationSetupScreen() {
           />
 
           <DropdownPicker
-            label="City"
-            placeholder="Select your city"
+            label={t('City', 'شہر')}
+            placeholder={t('Select your city', 'اپنا شہر چنیں')}
             items={cities.map((c) => c[0])}
             selectedValue={selectedCity}
             onSelect={setSelectedCity}
@@ -215,7 +239,7 @@ export default function LocationSetupScreen() {
                   { color: isComplete ? '#FFFFFF' : theme.textMuted },
                 ]}
               >
-                Continue
+                {t('Continue', 'آگے بڑھیں')}
               </Text>
               <Ionicons
                 name="arrow-forward"
@@ -262,7 +286,6 @@ const styles = StyleSheet.create({
   welcomeTitle: {
     fontSize: 28,
     fontWeight: '700',
-    letterSpacing: 0.5,
     marginBottom: Spacing.sm,
   },
   welcomeSubtitle: {
@@ -280,7 +303,7 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.md,
     borderWidth: 1.5,
   },
-  gpsText: { fontSize: 16, fontWeight: '700' },
+  gpsText: { flexShrink: 1, fontSize: 16, fontWeight: '700', textAlign: 'center' },
   orText: { fontSize: 14, textAlign: 'center', marginVertical: Spacing.lg },
   pinInput: {
     borderWidth: 1.5,
@@ -305,7 +328,6 @@ const styles = StyleSheet.create({
   continueText: {
     fontSize: 17,
     fontWeight: '700',
-    letterSpacing: 0.5,
   },
   decorativeRow: {
     flexDirection: 'row',

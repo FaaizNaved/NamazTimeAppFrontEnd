@@ -12,14 +12,18 @@ import {
   CHANNEL_FAJR,
   CHANNEL_JUMUAH,
   CHANNEL_PRAYED,
+  CHANNEL_SILENT,
   JUMUAH_CATEGORY_ID,
   logPrayed,
   PRAYED_CATEGORY_ID,
   prayedReminderId,
   setupAdhanNotificationInfrastructure,
 } from '@/services/notification-handler';
+import { PRAYER_NAMES, PrayerKey, prayerLabel } from '@/constants/prayers';
+import { stopAdhan } from '@/services/adhan-player';
 import { hasPrayed } from '@/services/journal';
-import { DayTimes, formatTime, getJumuahTime, getPrayerTimes, PrayerKey } from '@/services/prayer-times';
+import { getLanguage, getTranslate } from '@/services/language';
+import { DayTimes, formatTime, getJumuahTime, getPrayerTimes } from '@/services/prayer-times';
 import {
   CLEAR_NOTIFICATIONS_AFTER_HOURS,
   ISHA_REMINDER_MINUTES,
@@ -34,6 +38,9 @@ type NotificationsModule = typeof import('expo-notifications');
 let notificationsModule: NotificationsModule | null = null;
 let handlerConfigured = false;
 
+/** Dua reminders use this prefix so that refreshing adhan alarms leaves them alone. */
+export const DUA_NOTIFICATION_PREFIX = 'dua-';
+
 async function loadNotifications(): Promise<NotificationsModule | null> {
   if (isExpoGo) return null;
 
@@ -43,9 +50,9 @@ async function loadNotifications(): Promise<NotificationsModule | null> {
 
   if (!handlerConfigured) {
     notificationsModule.setNotificationHandler({
-      // The adhan is played by the app itself while it is open, at the chosen volume.
+      // The adhan is played by the app itself while it is open, at the chosen volume; with the adhan off, prayers are silent.
       handleNotification: async (notification) => ({
-        shouldPlaySound: notification.request.content.data?.type !== 'adhan',
+        shouldPlaySound: !['adhan', 'prayer'].includes(String(notification.request.content.data?.type)),
         shouldSetBadge: false,
         shouldShowBanner: true,
         shouldShowList: true,
@@ -57,12 +64,12 @@ async function loadNotifications(): Promise<NotificationsModule | null> {
   return notificationsModule;
 }
 
-const PRAYER_SCHEDULE: { key: PrayerKey; label: string; sound: string; channelId: string }[] = [
-  { key: 'fajr', label: 'Fajr', sound: 'azan_fajr', channelId: CHANNEL_FAJR },
-  { key: 'dhuhr', label: 'Dhuhr', sound: 'azan_default', channelId: CHANNEL_DEFAULT },
-  { key: 'asr', label: 'Asr', sound: 'azan_default', channelId: CHANNEL_DEFAULT },
-  { key: 'maghrib', label: 'Maghrib', sound: 'azan_default', channelId: CHANNEL_DEFAULT },
-  { key: 'isha', label: 'Isha', sound: 'azan_default', channelId: CHANNEL_DEFAULT },
+const PRAYER_SCHEDULE: { key: PrayerKey; sound: string; channelId: string }[] = [
+  { key: 'fajr', sound: 'azan_fajr', channelId: CHANNEL_FAJR },
+  { key: 'dhuhr', sound: 'azan_default', channelId: CHANNEL_DEFAULT },
+  { key: 'asr', sound: 'azan_default', channelId: CHANNEL_DEFAULT },
+  { key: 'maghrib', sound: 'azan_default', channelId: CHANNEL_DEFAULT },
+  { key: 'isha', sound: 'azan_default', channelId: CHANNEL_DEFAULT },
 ];
 
 async function scheduleAdhan(
@@ -70,28 +77,34 @@ async function scheduleAdhan(
   prayer: (typeof PRAYER_SCHEDULE)[number],
   at: Date,
   volume: number,
-  identifier: string
+  identifier: string,
+  adhanEnabled: boolean
 ) {
+  const t = getTranslate();
+  const name = prayerLabel(prayer.key, t);
+  const { en, ur } = PRAYER_NAMES[prayer.key];
   await Notifications.scheduleNotificationAsync({
     identifier,
     content: {
-      title: `Adhan — ${prayer.label}`,
-      body: `It is time for ${prayer.label} prayer.`,
-      categoryIdentifier: ADHAN_CATEGORY_ID,
+      title: adhanEnabled ? `${t('Adhan', 'اذان')} — ${name}` : t(`${en} time`, `${ur} کا وقت`),
+      body: t(`It is time for ${en} prayer.`, `${ur} کی نماز کا وقت ہو گیا۔`),
+      // The "Stop" button only makes sense when the adhan plays.
+      ...(adhanEnabled && { categoryIdentifier: ADHAN_CATEGORY_ID }),
       priority: Notifications.AndroidNotificationPriority.MAX,
       data: {
-        type: 'adhan',
+        // Only the 'adhan' type makes the app play the adhan.
+        type: adhanEnabled ? 'adhan' : 'prayer',
         prayer: prayer.key,
-        prayerName: prayer.label,
+        prayerName: name,
         sound: prayer.sound,
         volume,
       },
-      ...(Platform.OS === 'android' ? {} : { sound: `${prayer.sound}.mp3` }),
+      ...(Platform.OS !== 'android' && adhanEnabled && { sound: `${prayer.sound}.mp3` }),
     },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.DATE,
       date: at,
-      channelId: Platform.OS === 'android' ? prayer.channelId : undefined,
+      channelId: Platform.OS === 'android' ? (adhanEnabled ? prayer.channelId : CHANNEL_SILENT) : undefined,
     },
   });
 }
@@ -101,7 +114,7 @@ const ENDS_AT = { fajr: 'sunrise', dhuhr: 'asr', asr: 'maghrib', maghrib: 'isha'
 async function schedulePrayedReminder(
   Notifications: NotificationsModule,
   day: DayTimes,
-  { key, label }: (typeof PRAYER_SCHEDULE)[number],
+  { key }: (typeof PRAYER_SCHEDULE)[number],
   tz: string
 ) {
   const end = key === 'isha' ? null : day[ENDS_AT[key]];
@@ -109,11 +122,15 @@ async function schedulePrayedReminder(
     ? new Date(end.getTime() - PRAYED_REMINDER_MINUTES * 60_000)
     : new Date(day.isha.getTime() + ISHA_REMINDER_MINUTES * 60_000);
   if (at.getTime() <= Date.now() || hasPrayed(day.dateKey, key)) return;
+  const t = getTranslate();
+  const { en, ur } = PRAYER_NAMES[key];
   await Notifications.scheduleNotificationAsync({
     identifier: prayedReminderId(key, day.dateKey),
     content: {
-      title: `Have you prayed ${label}?`,
-      body: end ? `Its time ends at ${formatTime(end, tz)}.` : 'Pray it before you sleep.',
+      title: t(`Have you prayed ${en}?`, `کیا آپ نے ${ur} پڑھ لی؟`),
+      body: end
+        ? t(`Its time ends at ${formatTime(end, tz)}.`, `اس کا وقت ${formatTime(end, tz)} پر ختم ہوگا۔`)
+        : t('Pray it before you sleep.', 'سونے سے پہلے پڑھ لیں۔'),
       categoryIdentifier: PRAYED_CATEGORY_ID,
       data: { type: 'prayed' },
     },
@@ -130,8 +147,10 @@ async function scheduleDays(
   days: DayTimes[],
   location: SavedLocation,
   prefs: PrayerNotificationPrefs,
-  settings: AppSettings
+  settings: AppSettings,
+  adhanEnabled: boolean
 ) {
+  const t = getTranslate();
   const now = Date.now();
   for (const [i, day] of days.entries()) {
     for (const prayer of PRAYER_SCHEDULE) {
@@ -142,7 +161,7 @@ async function scheduleDays(
         await schedulePrayedReminder(Notifications, day, prayer, location.tz);
       }
       if (at.getTime() <= now) continue;
-      await scheduleAdhan(Notifications, prayer, at, volume, `adhan-${prayer.key}-${day.dateKey}`);
+      await scheduleAdhan(Notifications, prayer, at, volume, `adhan-${prayer.key}-${day.dateKey}`, adhanEnabled);
     }
 
     if (!day.isFriday || !settings.jumuahReminder) continue;
@@ -153,8 +172,11 @@ async function scheduleDays(
     await Notifications.scheduleNotificationAsync({
       identifier: `jumuah-${day.dateKey}`,
       content: {
-        title: `Jumu'ah is in ${JUMUAH_REMINDER_MINUTES} minutes`,
-        body: 'It is Sunnah to recite Surah Al-Kahf on Friday. Shall we play it?',
+        title: t(`Jumu'ah is in ${JUMUAH_REMINDER_MINUTES} minutes`, `جمعہ میں ${JUMUAH_REMINDER_MINUTES} منٹ باقی ہیں`),
+        body: t(
+          'It is Sunnah to recite Surah Al-Kahf on Friday. Shall we play it?',
+          'جمعہ کے دن سورۃ الکہف پڑھنا سنت ہے۔ کیا اسے چلائیں؟'
+        ),
         categoryIdentifier: JUMUAH_CATEGORY_ID,
         data: { type: 'jumuah' },
       },
@@ -187,12 +209,24 @@ export const notificationService = {
     return status === 'granted';
   },
 
+  /** Cancels every alarm made here, keeping the user's dua reminders. */
+  cancelAdhanAlarms: async () => {
+    const Notifications = await loadNotifications();
+    if (!Notifications) return;
+    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    await Promise.all(
+      scheduled
+        .filter((item) => !item.identifier.startsWith(DUA_NOTIFICATION_PREFIX))
+        .map((item) => Notifications.cancelScheduledNotificationAsync(item.identifier))
+    );
+  },
+
   /** Real alarm through the same path as every prayer, so the user can check their phone lets it ring. */
   scheduleTestAdhan: async (seconds: number): Promise<boolean> => {
     const Notifications = await loadNotifications();
     if (!Notifications || !(await notificationService.requestPermissions())) return false;
     const at = new Date(Date.now() + seconds * 1000);
-    await scheduleAdhan(Notifications, PRAYER_SCHEDULE[1], at, 100, 'adhan-test');
+    await scheduleAdhan(Notifications, PRAYER_SCHEDULE[1], at, 100, 'adhan-test', true);
     return true;
   },
 };
@@ -211,11 +245,18 @@ export async function setPrayed(day: string, prayer: PrayerKey, prayed: boolean)
   await Notifications?.dismissNotificationAsync(id);
 }
 
+/** Main adhan switch: off leaves a silent notification at each prayer time. */
+export async function setAdhanEnabled(enabled: boolean): Promise<void> {
+  await storageService.saveAdhanEnabled(enabled);
+  if (!enabled) await stopAdhan();
+  await performLocalAlarmScheduling();
+}
+
 async function clearOldNotifications() {
   const Notifications = await loadNotifications();
   const before = Date.now() - CLEAR_NOTIFICATIONS_AFTER_HOURS * 3_600_000;
   for (const { date, request } of (await Notifications?.getPresentedNotificationsAsync()) ?? []) {
-    if (date < before) await Notifications?.dismissNotificationAsync(request.identifier);
+    if (date < before && !request.identifier.startsWith(DUA_NOTIFICATION_PREFIX)) await Notifications?.dismissNotificationAsync(request.identifier);
   }
 }
 
@@ -229,15 +270,16 @@ let queue: Promise<unknown> = Promise.resolve();
 export function performLocalAlarmScheduling(): Promise<void> {
   const run = queue.then(async () => {
     await clearOldNotifications().catch(() => {}); // must never stop the azaans from being scheduled
-    const [location, prefs, settings] = await Promise.all([
+    const [location, prefs, settings, adhanEnabled] = await Promise.all([
       storageService.getLocation(),
       storageService.getNotificationPrefs(),
       storageService.getSettings(),
+      storageService.getAdhanEnabled(),
     ]);
     if (!location) return;
 
     const days = getPrayerTimes(location, settings, SCHEDULE_AHEAD_DAYS);
-    const key = JSON.stringify([location, prefs, settings, days[0].dateKey]);
+    const key = JSON.stringify([location, prefs, settings, adhanEnabled, getLanguage(), days[0].dateKey]);
     if (key === scheduledFor) return;
 
     const Notifications = await loadNotifications();
@@ -245,8 +287,8 @@ export function performLocalAlarmScheduling(): Promise<void> {
 
     scheduledFor = '';
     await setupAdhanNotificationInfrastructure();
-    await Notifications.cancelAllScheduledNotificationsAsync();
-    await scheduleDays(Notifications, days, location, prefs, settings);
+    await notificationService.cancelAdhanAlarms();
+    await scheduleDays(Notifications, days, location, prefs, settings, adhanEnabled);
     scheduledFor = key;
   });
   queue = run.catch(() => {});

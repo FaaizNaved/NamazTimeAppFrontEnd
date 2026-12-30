@@ -4,17 +4,22 @@ import { useFocusEffect } from 'expo-router';
 import * as Location from 'expo-location';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors, Spacing } from '@/constants/theme';
+import { useTranslate } from '@/contexts/language-context';
 import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
 import { ScreenHeader } from '@/components/common/screen-header';
 import { getQiblaBearing } from '@/services/prayer-times';
 import { SavedLocation, storageService } from '@/services/storage-service';
 
-const DIRECTIONS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+const DIRECTIONS: [english: string, urdu: string][] = [
+  ['north', 'شمال'], ['north-east', 'شمال مشرق'], ['east', 'مشرق'], ['south-east', 'جنوب مشرق'],
+  ['south', 'جنوب'], ['south-west', 'جنوب مغرب'], ['west', 'مغرب'], ['north-west', 'شمال مغرب'],
+];
 const DIAL = 280;
 const ALIGNED_DEGREES = 5;
 
 export default function QiblaScreen() {
   const theme = Colors[useAppColorScheme()];
+  const t = useTranslate();
   const [location, setLocation] = useState<SavedLocation | null>(null);
   const [heading, setHeading] = useState<{ degrees: number; accuracy: number } | null>(null);
 
@@ -52,17 +57,26 @@ export default function QiblaScreen() {
   const aligned = heading !== null && Math.abs(turn) <= ALIGNED_DEGREES;
   const color = aligned ? theme.success : theme.primary;
 
-  let instruction = 'This phone has no working compass. Use the direction above with any compass.';
-  if (!allowed) instruction = 'Allow location so the compass can work';
-  else if (aligned) instruction = 'You are facing the Qibla';
-  else if (heading) instruction = `Turn ${turn > 0 ? 'right' : 'left'} ${Math.round(Math.abs(turn))}°`;
+  let instruction = t(
+    'This phone has no working compass. Use the direction above with any compass.',
+    'اس فون میں کمپاس کام نہیں کر رہا۔ اوپر دی گئی سمت کسی بھی کمپاس سے دیکھیں۔'
+  );
+  if (!allowed) instruction = t('Allow location so the compass can work.', 'کمپاس کے لیے لوکیشن کی اجازت دیں۔');
+  else if (aligned) instruction = t('You are facing the Qibla.', 'آپ قبلہ رخ ہیں۔');
+  else if (heading) {
+    const degrees = Math.round(Math.abs(turn));
+    instruction =
+      turn > 0
+        ? t(`Turn right ${degrees}°`, `دائیں مڑیں ${degrees}°`)
+        : t(`Turn left ${degrees}°`, `بائیں مڑیں ${degrees}°`);
+  }
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
-      <ScreenHeader title="Qibla" subtitle={`From ${location.city}`} />
+      <ScreenHeader title={t('Qibla', 'قبلہ')} subtitle={location.city} />
       <View style={styles.body}>
         <Text style={[styles.bearing, { color: theme.text }]}>
-          {Math.round(bearing)}° {DIRECTIONS[Math.round(bearing / 45) % 8]}
+          {Math.round(bearing)}° {t(...DIRECTIONS[Math.round(bearing / 45) % 8])}
         </Text>
 
         <View
@@ -99,14 +113,14 @@ export default function QiblaScreen() {
             style={[styles.allow, { backgroundColor: theme.primary }]}
             onPress={() => Linking.openSettings()}
           >
-            <Text style={styles.allowText}>Open settings</Text>
+            <Text style={styles.allowText}>{t('Open settings', 'سیٹنگز کھولیں')}</Text>
           </TouchableOpacity>
         )}
         {heading && (
           <Text style={[styles.hint, { color: theme.textSecondary }]}>
             {heading.accuracy < 2
-              ? 'The compass is not accurate yet. Move the phone in a figure 8 a few times.'
-              : 'Hold the phone flat and away from metal and magnets.'}
+              ? t('The compass is not accurate yet. Move the phone in a figure 8 a few times.', 'کمپاس ابھی درست نہیں۔ فون کو چند بار 8 کی شکل میں گھمائیں۔')
+              : t('Hold the phone flat and away from metal and magnets.', 'فون کو سیدھا رکھیں اور دھات اور مقناطیس سے دور رکھیں۔')}
           </Text>
         )}
       </View>

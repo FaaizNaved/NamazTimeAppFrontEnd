@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
+import { useTranslate } from '@/contexts/language-context';
 import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
 
 /** Lists longer than this get a search box. */
@@ -35,6 +36,7 @@ export function DropdownPicker({
   disabled = false,
   loading = false,
 }: DropdownPickerProps) {
+  const t = useTranslate();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const shown = items.filter((i) => i.toLowerCase().includes(query.trim().toLowerCase()));
@@ -76,7 +78,7 @@ export function DropdownPicker({
             },
           ]}
         >
-          {loading ? 'Loading...' : selectedValue || placeholder}
+          {loading ? t('Loading', 'لوڈ ہو رہا ہے') : selectedValue || placeholder}
         </Text>
         <Ionicons
           name={isOpen ? 'chevron-up' : 'chevron-down'}
@@ -98,7 +100,7 @@ export function DropdownPicker({
           <View style={[styles.modalContent, { backgroundColor: theme.card, ...Shadows.lg }]}>
             <View style={[styles.modalHeader, { borderBottomColor: theme.border }]}>
               <Text style={[styles.modalTitle, { color: theme.text }]}>
-                Select {label}
+                {placeholder}
               </Text>
               <TouchableOpacity onPress={close}>
                 <Ionicons name="close-circle" size={28} color={theme.textMuted} />
@@ -107,7 +109,7 @@ export function DropdownPicker({
             {items.length > SEARCH_FROM && (
               <TextInput
                 style={[styles.search, { color: theme.text, borderColor: theme.border }]}
-                placeholder={`Search ${label.toLowerCase()}`}
+                placeholder={t('Search', 'تلاش کریں')}
                 placeholderTextColor={theme.textMuted}
                 value={query}
                 onChangeText={setQuery}
@@ -119,7 +121,7 @@ export function DropdownPicker({
               keyboardShouldPersistTaps="handled"
               ListEmptyComponent={
                 <Text style={[styles.empty, { color: theme.textSecondary }]}>
-                  Nothing found. Try the nearest bigger city.
+                  {t('Nothing found. Try the nearest bigger city.', 'کچھ نہیں ملا۔ قریبی بڑا شہر آزمائیں۔')}
                 </Text>
               }
               keyExtractor={(item) => item}
@@ -169,7 +171,6 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: '600',
-    letterSpacing: 0.5,
     textTransform: 'uppercase',
     marginBottom: Spacing.sm,
     marginLeft: Spacing.xs,

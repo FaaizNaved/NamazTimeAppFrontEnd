@@ -3,6 +3,7 @@ import { ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius } from '@/constants/theme';
+import { useLanguage, useTranslate } from '@/contexts/language-context';
 import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
 import { ScreenHeader } from '@/components/common/screen-header';
 import {
@@ -19,11 +20,20 @@ import {
 import { formatTime, getPrayerTimes, todayAt } from '@/services/prayer-times';
 import { AppSettings, SavedLocation, storageService } from '@/services/storage-service';
 
-const shortDate = (day: number) =>
-  dayFromNumber(day).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+const COLUMNS: [english: string, urdu: string][] = [
+  ['Day', 'دن'], ['Date', 'تاریخ'], ['Sehri ends', 'ختم سحری'], ['Iftar', 'افطار'],
+];
 
 export default function CalendarScreen() {
   const theme = Colors[useAppColorScheme()];
+  const t = useTranslate();
+  const { language } = useLanguage();
+  const shortDate = (day: number) =>
+    dayFromNumber(day).toLocaleDateString(language === 'ur' ? 'ur-PK' : 'en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+    });
   const [location, setLocation] = useState<SavedLocation | null>(null);
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [showRamadan, setShowRamadan] = useState(false);
@@ -59,8 +69,8 @@ export default function CalendarScreen() {
   const share = () =>
     Share.share({
       message: [
-        `Ramadan ${ramadanYear}, ${location.city} (dates depend on the moon)`,
-        'Day · Date · Sehri ends · Iftar',
+        `${t(`Ramadan ${ramadanYear}`, `رمضان ${ramadanYear}`)}, ${location.city} (${t('dates depend on the moon', 'تاریخیں چاند پر منحصر ہیں')})`,
+        COLUMNS.map((c) => t(...c)).join(' | '),
         ...ramadan().map((r) => `${r.n} · ${r.date} · ${r.sehri} · ${r.iftar}`),
       ].join('\n'),
     });
@@ -71,7 +81,7 @@ export default function CalendarScreen() {
       style={[styles.small, { borderColor: theme.primary }]}
       onPress={() => change(by)}
       accessibilityRole="button"
-      accessibilityLabel={by > 0 ? 'One day later' : 'One day earlier'}
+      accessibilityLabel={by > 0 ? t('One day later', 'ایک دن بعد') : t('One day earlier', 'ایک دن پہلے')}
     >
       <Ionicons name={icon} size={20} color={theme.primary} />
     </TouchableOpacity>
@@ -79,15 +89,15 @@ export default function CalendarScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
-      <ScreenHeader title="Islamic Calendar" subtitle={location.city} />
+      <ScreenHeader title={t('Islamic Calendar', 'اسلامی کیلنڈر')} subtitle={location.city} />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={card}>
-          <Text style={[styles.today, { color: theme.primary }]}>{formatHijri(hijri)} AH</Text>
+          <Text style={[styles.today, { color: theme.primary }]}>{formatHijri(hijri, t)}</Text>
           <Text style={[styles.center, { color: theme.textSecondary }]}>{shortDate(today)}</Text>
           <View style={styles.adjust}>
             {step('remove', -1)}
             <Text style={[styles.adjustText, { color: theme.textSecondary }]}>
-              Not the date your masjid announced? Move it by a day.
+              {t('Not the date your masjid announced? Move it by a day.', 'آپ کی مسجد کی تاریخ مختلف ہے؟ ایک دن آگے پیچھے کریں۔')}
             </Text>
             {step('add', 1)}
           </View>
@@ -99,14 +109,16 @@ export default function CalendarScreen() {
           accessibilityRole="button"
         >
           <Text style={styles.buttonText}>
-            {showRamadan ? 'Hide' : 'Show'} Ramadan {ramadanYear} sehri and iftar times
+            {showRamadan
+              ? t('Hide Ramadan times', 'رمضان کے اوقات چھپائیں')
+              : t(`Ramadan ${ramadanYear} sehri and iftar times`, `رمضان ${ramadanYear} سحری و افطار کے اوقات`)}
           </Text>
         </TouchableOpacity>
         {showRamadan && (
           <View style={card}>
             <View style={styles.row}>
-              {['Day', 'Date', 'Sehri ends', 'Iftar'].map((h) => (
-                <Text key={h} style={[styles.cell, styles.bold, { color: theme.text }]}>{h}</Text>
+              {COLUMNS.map((c) => (
+                <Text key={c[0]} style={[styles.cell, styles.bold, { color: theme.text }]}>{t(...c)}</Text>
               ))}
             </View>
             {ramadan().map((r) => (
@@ -118,27 +130,34 @@ export default function CalendarScreen() {
             ))}
             <TouchableOpacity style={styles.share} onPress={share} accessibilityRole="button">
               <Ionicons name="share-social" size={20} color={theme.primary} />
-              <Text style={[styles.bold, { color: theme.primary }]}>Share this timetable</Text>
+              <Text style={[styles.bold, { color: theme.primary }]}>{t('Share this timetable', 'یہ اوقات شیئر کریں')}</Text>
             </TouchableOpacity>
           </View>
         )}
 
-        <Text style={[styles.section, { color: theme.text }]}>Coming up</Text>
+        <Text style={[styles.section, { color: theme.text }]}>{t('Coming up', 'آنے والے دن')}</Text>
         {upcomingEvents(today, adjust).map((e) => (
-          <View key={e.name} style={[...card, styles.event]}>
+          <View key={e.name[0]} style={[...card, styles.event]}>
             <View style={styles.flex}>
-              <Text style={[styles.eventName, { color: theme.text }]}>{e.name}</Text>
+              <Text style={[styles.eventName, { color: theme.text }]}>{t(...e.name)}</Text>
               <Text style={{ color: theme.textSecondary }}>
-                {shortDate(e.day)} · {formatHijri(toHijri(e.day, adjust)!)}
+                {shortDate(e.day)} · {formatHijri(toHijri(e.day, adjust)!, t)}
               </Text>
             </View>
             <Text style={[styles.bold, { color: theme.primary }]}>
-              {e.day === today ? 'Today' : e.day === today + 1 ? 'Tomorrow' : `${e.day - today} days`}
+              {e.day === today
+                ? t('Today', 'آج')
+                : e.day === today + 1
+                  ? t('Tomorrow', 'کل')
+                  : t(`${e.day - today} days`, `${e.day - today} دن`)}
             </Text>
           </View>
         ))}
         <Text style={[styles.adjustText, { color: theme.textSecondary }]}>
-          Dates are calculated and can move by a day with the moon. Fasting on Mondays and Thursdays is also Sunnah.
+          {t(
+            'Dates are calculated and can move by a day with the moon. Fasting on Mondays and Thursdays is also Sunnah.',
+            'تاریخیں حساب سے ہیں اور چاند کے مطابق ایک دن بدل سکتی ہیں۔ پیر اور جمعرات کا روزہ بھی سنت ہے۔'
+          )}
         </Text>
       </ScrollView>
     </View>
@@ -149,7 +168,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   flex: { flex: 1 },
   content: { padding: Spacing.lg, paddingBottom: Spacing.xxxl },
-  card: { padding: Spacing.lg, borderRadius: BorderRadius.md, borderWidth: 1, marginBottom: Spacing.md },
+  card: { padding: Spacing.lg, borderRadius: BorderRadius.lg, borderWidth: 1, marginBottom: Spacing.md },
   today: { fontSize: 26, fontWeight: '700', textAlign: 'center' },
   center: { textAlign: 'center', marginTop: 2 },
   adjust: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, marginTop: Spacing.lg },

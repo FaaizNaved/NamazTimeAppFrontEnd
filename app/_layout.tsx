@@ -6,9 +6,11 @@ import 'react-native-reanimated';
 
 import { useEffect } from 'react';
 import { AppThemeProvider, useAppTheme } from '@/contexts/theme-context';
+import { LanguageProvider } from '@/contexts/language-context';
 import { Colors } from '@/constants/theme';
 import { registerAdhanNotificationHandlers } from '@/services/notification-handler';
 import { notificationService } from '@/services/notification-service';
+import { duaReminders } from '@/services/dua-reminders';
 import {
   registerBackgroundScheduler,
   runLaunchScheduleRefresh,
@@ -46,6 +48,7 @@ function RootLayoutNav() {
     void (async () => {
       await notificationService.initialize();
       registerAdhanNotificationHandlers();
+      await duaReminders.syncAll().catch(() => {});
       await registerBackgroundScheduler();
       await runLaunchScheduleRefresh();
     })();
@@ -63,7 +66,9 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <AppThemeProvider>
-        <RootLayoutNav />
+        <LanguageProvider>
+          <RootLayoutNav />
+        </LanguageProvider>
       </AppThemeProvider>
     </GestureHandlerRootView>
   );

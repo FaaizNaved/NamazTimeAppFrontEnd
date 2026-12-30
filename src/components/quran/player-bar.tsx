@@ -3,12 +3,14 @@ import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Shadows, Spacing } from '@/constants/theme';
+import { useTranslate } from '@/contexts/language-context';
 import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
 import { quranPlayer, usePlayer } from '@/services/quran-player';
 
 /** Stays at the bottom of every screen while a recitation is loaded. */
 export function PlayerBar() {
   const theme = Colors[useAppColorScheme()];
+  const t = useTranslate();
   const { bottom } = useSafeAreaInsets();
   const { current, label, title, playing, loading, error } = usePlayer();
   if (!current) return null;
@@ -40,14 +42,14 @@ export function PlayerBar() {
           {error ?? title}
         </Text>
       </View>
-      {button('play-skip-back', 'Previous ayah', () => quranPlayer.skip(-1))}
+      {button('play-skip-back', t('Previous ayah', 'پچھلی آیت'), () => quranPlayer.skip(-1))}
       {loading ? (
         <ActivityIndicator style={styles.spinner} color={theme.primary} />
       ) : (
-        button(playing ? 'pause-circle' : 'play-circle', playing ? 'Pause' : 'Play', quranPlayer.toggle, 44)
+        button(playing ? 'pause-circle' : 'play-circle', playing ? t('Pause', 'روکیں') : t('Play', 'چلائیں'), quranPlayer.toggle, 44)
       )}
-      {button('play-skip-forward', 'Next ayah', () => quranPlayer.skip(1))}
-      {button('close', 'Stop', quranPlayer.stop)}
+      {button('play-skip-forward', t('Next ayah', 'اگلی آیت'), () => quranPlayer.skip(1))}
+      {button('close', t('Stop', 'بند کریں'), quranPlayer.stop)}
     </View>
   );
 }

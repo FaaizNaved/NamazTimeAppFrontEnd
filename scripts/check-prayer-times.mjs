@@ -12,8 +12,9 @@ registerHooks({
       ? { url: 'data:text/javascript,export const File=null,Paths={}', shortCircuit: true }
       : next(name.startsWith('@/') ? new URL(`../src/${name.slice(2)}.ts`, import.meta.url).href : name, context),
 });
-const { formatTime, getJumuahTime, getNextPrayer, getPrayerTimes, getQiblaBearing, PRAYER_KEYS } = await import('../src/services/prayer-times.ts');
+const { formatTime, getJumuahTime, getNextPrayer, getPrayerTimes, getQiblaBearing } = await import("../src/services/prayer-times.ts");
 const { dayFromNumber, dayNumber, fromHijri, toHijri, upcomingEvents } = await import('../src/services/hijri.ts');
+const { PRAYER_KEYS } = await import("../src/constants/prayers.ts");
 const { passages } = await import('../src/services/quran.ts');
 const { countStreak } = await import('../src/services/journal.ts');
 

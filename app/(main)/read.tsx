@@ -3,35 +3,39 @@ import { ActivityIndicator, Alert, FlatList, ScrollView, StyleSheet, Text, Touch
 import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius } from '@/constants/theme';
+import { useTranslate } from '@/contexts/language-context';
 import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
 import { ScreenHeader } from '@/components/common/screen-header';
 import { getParaRows, getSurahRows, getSurahs, PARA_NAMES, ReaderRow, rowKey } from '@/services/quran';
 import { downloadRows, isDownloaded, quranPlayer, usePlayer } from '@/services/quran-player';
 import { AppSettings, storageService, TranslationLanguage } from '@/services/storage-service';
 
-const LANGUAGES: { value: TranslationLanguage; label: string }[] = [
+const LANGUAGES: { value: TranslationLanguage; label: [english: string, urdu: string] | string }[] = [
   { value: 'ur', label: 'اردو' },
   { value: 'en', label: 'English' },
-  { value: 'none', label: 'Arabic only' },
+  { value: 'none', label: ['Arabic only', 'صرف عربی'] },
 ];
 
-const EVERY: { value: AppSettings['translateEvery']; label: string }[] = [
-  { value: 1, label: 'Each ayah' },
-  { value: 5, label: '5 ayahs' },
-  { value: 0, label: 'Full surah' },
+const EVERY: { value: AppSettings['translateEvery']; label: [english: string, urdu: string] }[] = [
+  { value: 1, label: ['Each ayah', 'ہر آیت'] },
+  { value: 5, label: ['5 ayahs', '5 آیات'] },
+  { value: 0, label: ['Full surah', 'پوری سورت'] },
 ];
 
 export default function ReadScreen() {
   const params = useLocalSearchParams<{ surah?: string; para?: string; autoplay?: string; from?: string }>();
   const theme = Colors[useAppColorScheme()];
+  const t = useTranslate();
   const player = usePlayer();
   const list = useRef<FlatList<ReaderRow>>(null);
 
   const para = Number(params.para) || 0;
   const surah = Math.min(114, Math.max(1, Number(params.surah) || 1));
   const rows = useMemo(() => (para ? getParaRows(para) : getSurahRows(surah)), [para, surah]);
+  // Also tells the player which recitation this is, so it stays the same in every language.
   const title = para ? `Para ${para}` : `Surah ${getSurahs()[surah - 1].en}`;
-  const subtitle = para ? PARA_NAMES[para - 1] : getSurahs()[surah - 1].meaning;
+  const { name, meaning } = getSurahs()[surah - 1];
+  const subtitle = para ? PARA_NAMES[para - 1] : t(meaning, name);
 
   const link = para ? `para=${para}` : `surah=${surah}`;
 
@@ -92,21 +96,27 @@ export default function ReadScreen() {
     );
     setProgress(null);
     setSaved(failed === 0);
-    if (failed) Alert.alert('Download not finished', 'Check your internet and tap download again. It carries on from where it stopped.');
+    if (failed) Alert.alert(
+        t('Download not finished', 'ڈاؤن لوڈ مکمل نہیں ہوا'),
+        t(
+          'Check your internet and tap download again. It carries on from where it stopped.',
+          'انٹرنیٹ چیک کر کے دوبارہ ڈاؤن لوڈ دبائیں۔ جہاں رکا تھا وہیں سے جاری رہے گا۔'
+        )
+      );
   };
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
-      <ScreenHeader title={title} subtitle={subtitle} back />
+      <ScreenHeader title={para ? t(title, `پارہ ${para}`) : title} subtitle={subtitle} />
 
       <View style={styles.toolbar}>
-        {LANGUAGES.map((l) => chip(l.label, language === l.value, () => change({ translation: l.value })))}
+        {LANGUAGES.map((l) => chip(typeof l.label === 'string' ? l.label : t(...l.label), language === l.value, () => change({ translation: l.value })))}
         <TouchableOpacity
           style={styles.download}
           onPress={download}
           disabled={saved || progress !== null}
           accessibilityRole="button"
-          accessibilityLabel={saved ? 'Saved for offline' : 'Download for offline'}
+          accessibilityLabel={saved ? t('Saved for offline', 'آف لائن محفوظ ہے') : t('Download for offline', 'آف لائن کے لیے ڈاؤن لوڈ کریں')}
         >
           {progress !== null && <ActivityIndicator size="small" color={theme.primary} />}
           {progress === null && (
@@ -128,11 +138,15 @@ export default function ReadScreen() {
       >
         {language !== 'none' && (
           <>
-            <Text style={[styles.optionLabel, { color: theme.textSecondary }]}>Translate after</Text>
-            {EVERY.map((e) => chip(e.label, translateEvery === e.value, () => change({ translateEvery: e.value })))}
+            <Text style={[styles.optionLabel, { color: theme.textSecondary }]}>
+              {t('Translate after', 'ترجمہ کب')}
+            </Text>
+            {EVERY.map((e) => chip(t(...e.label), translateEvery === e.value, () => change({ translateEvery: e.value })))}
           </>
         )}
-        <Text style={[styles.optionLabel, { color: theme.textSecondary }]}>Repeat Arabic</Text>
+        <Text style={[styles.optionLabel, { color: theme.textSecondary }]}>
+          {t('Repeat Arabic', 'عربی دہرائیں')}
+        </Text>
         {([1, 3, 5] as const).map((n) => chip(`${n}x`, repeat === n, () => change({ repeat: n })))}
       </ScrollView>
 
@@ -144,7 +158,11 @@ export default function ReadScreen() {
         >
           <Ionicons name="play" size={20} color="#FFFFFF" />
           <Text style={styles.playAllText}>
-            {language === 'none' ? 'Play Arabic' : `Play Arabic, then ${language === 'ur' ? 'Urdu' : 'English'}`}
+            {language === 'none'
+              ? t('Play Arabic', 'عربی چلائیں')
+              : language === 'ur'
+                ? t('Play Arabic, then Urdu', 'عربی، پھر اردو چلائیں')
+                : t('Play Arabic, then English', 'عربی، پھر انگریزی چلائیں')}
           </Text>
         </TouchableOpacity>
       )}
@@ -199,6 +217,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   toolbar: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: Spacing.sm,
     paddingHorizontal: Spacing.lg,
@@ -233,9 +252,9 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: BorderRadius.md,
   },
-  playAllText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  playAllText: { flexShrink: 1, color: '#FFFFFF', fontSize: 16, fontWeight: '700', textAlign: 'center' },
   list: { padding: Spacing.lg, paddingBottom: Spacing.xxxl },
-  ayah: { padding: Spacing.lg, borderRadius: BorderRadius.md, borderWidth: 1, marginBottom: Spacing.sm },
+  ayah: { padding: Spacing.lg, borderRadius: BorderRadius.lg, borderWidth: 1, marginBottom: Spacing.sm },
   surahName: { fontSize: 15, fontWeight: '700', textAlign: 'center', marginBottom: Spacing.sm },
   arabic: { fontSize: 26, lineHeight: 52, textAlign: 'right', writingDirection: 'rtl' },
   urdu: { fontSize: 18, lineHeight: 34, textAlign: 'right', writingDirection: 'rtl', marginTop: Spacing.sm },

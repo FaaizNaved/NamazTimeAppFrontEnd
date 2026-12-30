@@ -1,12 +1,12 @@
-import type { Dua } from '@/data/namaz';
+import type { Dua, Words } from '@/data/namaz';
 
 /** Arabic and recordings: Hisn al-Muslim (hisnmuslim.com). Ayatul Kursi and the travel dua: Tanzil Quran text. */
-export const DUA_GROUPS: { title: string; duas: Dua[] }[] = [
+export const DUA_GROUPS: { title: Words; duas: Dua[] }[] = [
   {
-    title: "Morning and evening",
+    title: ["Morning and evening", 'صبح و شام'],
     duas: [
       {
-        title: "Morning dua",
+        title: ["Morning dua", 'صبح کی دعا'],
         arabic: "اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ وَإِلَيْكَ النُّشُورُ",
         roman: "Allahumma bika asbahna, wa bika amsayna, wa bika nahya, wa bika namutu, wa ilaykan-nushur",
         urdu: "اے اللہ! تیرے ہی نام سے ہم نے صبح کی اور تیرے ہی نام سے شام کی، تیرے ہی نام سے ہم جیتے ہیں اور تیرے ہی نام سے مرتے ہیں، اور تیری ہی طرف اٹھ کر جانا ہے۔",
@@ -14,7 +14,7 @@ export const DUA_GROUPS: { title: string; duas: Dua[] }[] = [
         audio: require('../../assets/audio/duas/78.mp3'),
       },
       {
-        title: "Sayyidul Istighfar (best dua for forgiveness)",
+        title: ["Sayyidul Istighfar (best dua for forgiveness)", 'سید الاستغفار (بخشش کی بہترین دعا)'],
         arabic: "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلاَّ أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لاَ يَغْفِرُ الذُّنوبَ إِلاَّ أَنْتَ",
         roman: "Allahumma anta Rabbi la ilaha illa anta, khalaqtani wa ana 'abduka, wa ana 'ala 'ahdika wa wa'dika mastata'tu, a'udhu bika min sharri ma sana'tu, abu'u laka bi ni'matika 'alayya, wa abu'u bi dhanbi faghfir li, fa innahu la yaghfirudh-dhunuba illa anta",
         urdu: "اے اللہ! تو میرا رب ہے، تیرے سوا کوئی معبود نہیں۔ تو نے مجھے پیدا کیا اور میں تیرا بندہ ہوں، اور جہاں تک ہو سکے تیرے عہد اور وعدے پر قائم ہوں۔ میں اپنے کیے کے شر سے تیری پناہ مانگتا ہوں، اپنے اوپر تیری نعمت کا اقرار کرتا ہوں اور اپنے گناہ کا اعتراف کرتا ہوں، پس مجھے بخش دے، کیونکہ تیرے سوا کوئی گناہ نہیں بخشتا۔",
@@ -22,34 +22,34 @@ export const DUA_GROUPS: { title: string; duas: Dua[] }[] = [
         audio: require('../../assets/audio/duas/79.mp3'),
       },
       {
-        title: "Allah is enough for me",
+        title: ["Allah is enough for me", 'اللہ مجھے کافی ہے'],
         arabic: "حَسْبِيَ اللَّهُ لاَ إِلَهَ إِلاَّ هُوَ عَلَيهِ تَوَكَّلتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ",
         roman: "Hasbiyallahu la ilaha illa huwa, 'alayhi tawakkaltu, wa huwa Rabbul-'arshil-'azim",
         urdu: "میرے لیے اللہ کافی ہے، اس کے سوا کوئی معبود نہیں، اسی پر میں نے بھروسہ کیا اور وہ عرشِ عظیم کا رب ہے۔",
         english: "Allah is enough for me. There is no god but Him. In Him I trust, and He is the Lord of the Mighty Throne.",
-        times: "7 times",
+        times: ["7 times", '7 بار'],
         audio: require('../../assets/audio/duas/83.mp3'),
       },
       {
-        title: "Protection from harm",
+        title: ["Protection from harm", 'نقصان سے حفاظت'],
         arabic: "بِسْمِ اللَّهِ الَّذِي لاَ يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلاَ فِي السّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ",
         roman: "Bismillahil-ladhi la yadurru ma'asmihi shay'un fil-ardi wa la fis-sama'i, wa huwas-Sami'ul-'Alim",
         urdu: "اللہ کے نام سے، جس کے نام کے ساتھ زمین اور آسمان میں کوئی چیز نقصان نہیں پہنچا سکتی، اور وہ سننے والا جاننے والا ہے۔",
         english: "In the name of Allah, with whose name nothing on earth or in heaven can cause harm, and He is the All-Hearing, the All-Knowing.",
-        times: "3 times",
+        times: ["3 times", '3 بار'],
         audio: require('../../assets/audio/duas/86.mp3'),
       },
       {
-        title: "Pleased with Allah",
+        title: ["Pleased with Allah", 'اللہ سے راضی'],
         arabic: "رَضِيتُ بِاللَّهِ رَبَّاً، وَبِالْإِسْلاَمِ دِيناً، وَبِمُحَمَّدٍ صلى الله عليه وسلم نَبِيّاً",
         roman: "Raditu billahi Rabba, wa bil-islami dina, wa bi Muhammadin sallallahu 'alayhi wa sallama nabiyya",
         urdu: "میں اللہ کے رب ہونے، اسلام کے دین ہونے اور محمد ﷺ کے نبی ہونے پر راضی ہوں۔",
         english: "I am pleased with Allah as my Lord, with Islam as my religion and with Muhammad (peace be upon him) as my Prophet.",
-        times: "3 times",
+        times: ["3 times", '3 بار'],
         audio: require('../../assets/audio/duas/87.mp3'),
       },
       {
-        title: "Ya Hayyu Ya Qayyum",
+        title: ["Ya Hayyu Ya Qayyum", 'یا حی یا قیوم'],
         arabic: "يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغيثُ أَصْلِحْ لِي شَأْنِيَ كُلَّهُ وَلاَ تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ",
         roman: "Ya Hayyu ya Qayyumu bi rahmatika astaghithu, aslih li sha'ni kullahu, wa la takilni ila nafsi tarfata 'ayn",
         urdu: "اے زندہ، اے سب کو قائم رکھنے والے! میں تیری رحمت سے مدد مانگتا ہوں، میرے سارے کام درست فرما دے اور مجھے پلک جھپکنے کے برابر بھی میرے نفس کے حوالے نہ کر۔",
@@ -57,21 +57,21 @@ export const DUA_GROUPS: { title: string; duas: Dua[] }[] = [
         audio: require('../../assets/audio/duas/88.mp3'),
       },
       {
-        title: "Refuge in the evening",
+        title: ["Refuge in the evening", 'شام کی پناہ'],
         arabic: "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ",
         roman: "A'udhu bi kalimatillahit-tammati min sharri ma khalaq",
         urdu: "میں اللہ کے کامل کلمات کی پناہ مانگتا ہوں ہر اس چیز کے شر سے جو اس نے پیدا کی۔",
         english: "I seek refuge in the perfect words of Allah from the evil of what He has created.",
-        times: "3 times",
+        times: ["3 times", '3 بار'],
         audio: require('../../assets/audio/duas/97.mp3'),
       },
     ],
   },
   {
-    title: "Azaan, wudu and namaz",
+    title: ["Azaan, wudu and namaz", 'اذان، وضو اور نماز'],
     duas: [
       {
-        title: "After the azaan",
+        title: ["After the azaan", 'اذان کے بعد'],
         arabic: "اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلاَةِ الْقَائِمَةِ، آتِ مُحَمَّداً الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامَاً مَحمُوداً الَّذِي وَعَدْتَهُ، إِنَّكَ لَا تُخْلِفُ الْمِيعَادَ",
         roman: "Allahumma Rabba hadhihid-da'watit-tammati, was-salatil-qa'imati, ati Muhammadanil-wasilata wal-fadilata, wab'athhu maqamam-mahmudanil-ladhi wa'adtahu, innaka la tukhliful-mi'ad",
         urdu: "اے اللہ! اس کامل دعوت اور قائم ہونے والی نماز کے رب! محمد ﷺ کو وسیلہ اور فضیلت عطا فرما، اور انہیں اس مقامِ محمود پر پہنچا جس کا تو نے ان سے وعدہ کیا ہے، بے شک تو وعدہ خلافی نہیں کرتا۔",
@@ -79,7 +79,7 @@ export const DUA_GROUPS: { title: string; duas: Dua[] }[] = [
         audio: require('../../assets/audio/duas/25.mp3'),
       },
       {
-        title: "After wudu",
+        title: ["After wudu", 'وضو کے بعد'],
         arabic: "أَشْهَدُ أَنْ لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ وَأَشْهَدُ أَنَّ مُحَمَّداً عَبْدُهُ وَرَسُولُهُ",
         roman: "Ashhadu an la ilaha illallahu wahdahu la sharika lahu, wa ashhadu anna Muhammadan 'abduhu wa rasuluh",
         urdu: "میں گواہی دیتا ہوں کہ اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے، اس کا کوئی شریک نہیں، اور میں گواہی دیتا ہوں کہ محمد ﷺ اس کے بندے اور رسول ہیں۔",
@@ -87,7 +87,7 @@ export const DUA_GROUPS: { title: string; duas: Dua[] }[] = [
         audio: require('../../assets/audio/duas/13.mp3'),
       },
       {
-        title: "Entering the masjid",
+        title: ["Entering the masjid", 'مسجد میں داخل ہوتے وقت'],
         arabic: "أَعُوذُ بِاللَّهِ العَظِيمِ، وَبِوَجْهِهِ الْكَرِيمِ، وَسُلْطَانِهِ الْقَدِيمِ، مِنَ الشَّيْطَانِ الرَّجِيمِ، بِسْمِ اللَّهِ، وَالصَّلَاةُ وَالسَّلَامُ عَلَى رَسُولِ اللَّهِ، اللَّهُمَّ افْتَحْ لِي أَبْوَابَ رَحْمَتِكَ",
         roman: "A'udhu billahil-'azim, wa bi wajhihil-karim, wa sultanihil-qadim, minash-shaytanir-rajim. Bismillah, was-salatu was-salamu 'ala rasulillah. Allahummaf-tah li abwaba rahmatik",
         urdu: "میں عظمت والے اللہ، اس کے کریم چہرے اور اس کی قدیم سلطنت کی پناہ مانگتا ہوں شیطان مردود سے۔ اللہ کے نام سے، اور درود و سلام ہو اللہ کے رسول پر۔ اے اللہ! میرے لیے اپنی رحمت کے دروازے کھول دے۔",
@@ -95,7 +95,7 @@ export const DUA_GROUPS: { title: string; duas: Dua[] }[] = [
         audio: require('../../assets/audio/duas/20.mp3'),
       },
       {
-        title: "Leaving the masjid",
+        title: ["Leaving the masjid", 'مسجد سے نکلتے وقت'],
         arabic: "بِسْمِ اللَّهِ وَالصّلَاةُ وَالسَّلَامُ عَلَى رَسُولِ اللَّهِ، اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنْ فَضْلِك، اللَّهُمَّ اعْصِمْنِي مِنَ الشَّيْطَانِ الرَّجِيمِ",
         roman: "Bismillah, was-salatu was-salamu 'ala rasulillah. Allahumma inni as'aluka min fadlik. Allahumma'simni minash-shaytanir-rajim",
         urdu: "اللہ کے نام سے، اور درود و سلام ہو اللہ کے رسول پر۔ اے اللہ! میں تجھ سے تیرا فضل مانگتا ہوں۔ اے اللہ! مجھے شیطان مردود سے بچا۔",
@@ -103,7 +103,7 @@ export const DUA_GROUPS: { title: string; duas: Dua[] }[] = [
         audio: require('../../assets/audio/duas/21.mp3'),
       },
       {
-        title: "After salam",
+        title: ["After salam", 'سلام کے بعد'],
         arabic: "أَسْتَغْفِرُ اللَّهَ (٣)، اللَّهُمَّ أَنْتَ السَّلاَمُ، وَمِنْكَ السَّلاَمُ، تَبَارَكْتَ يَا ذَا الْجَلاَلِ وَالْإِكْرَامِ",
         roman: "Astaghfirullah (3 times). Allahumma antas-salamu wa minkas-salamu, tabarakta ya dhal-jalali wal-ikram",
         urdu: "میں اللہ سے بخشش مانگتا ہوں (تین بار)۔ اے اللہ! تو سلامتی والا ہے اور تجھ ہی سے سلامتی ہے، تو برکت والا ہے اے بزرگی اور عزت والے۔",
@@ -111,7 +111,7 @@ export const DUA_GROUPS: { title: string; duas: Dua[] }[] = [
         audio: require('../../assets/audio/duas/66.mp3'),
       },
       {
-        title: "Ayatul Kursi (after every namaz and before sleep)",
+        title: ["Ayatul Kursi (after every namaz and before sleep)", 'آیت الکرسی (ہر نماز کے بعد اور سونے سے پہلے)'],
         arabic: "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ ۚ لَا تَأْخُذُهُۥ سِنَةٌۭ وَلَا نَوْمٌۭ ۚ لَّهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِ ۗ مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُۥٓ إِلَّا بِإِذْنِهِۦ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَىْءٍۢ مِّنْ عِلْمِهِۦٓ إِلَّا بِمَا شَآءَ ۚ وَسِعَ كُرْسِيُّهُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضَ ۖ وَلَا يَـُٔودُهُۥ حِفْظُهُمَا ۚ وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ",
         roman: "Allahu la ilaha illa huwal-Hayyul-Qayyum, la ta'khudhuhu sinatun wa la nawm, lahu ma fis-samawati wa ma fil-ard, man dhal-ladhi yashfa'u 'indahu illa bi idhnih, ya'lamu ma bayna aydihim wa ma khalfahum, wa la yuhituna bi shay'im-min 'ilmihi illa bima sha', wasi'a kursiyyuhus-samawati wal-ard, wa la ya'uduhu hifzuhuma, wa huwal-'Aliyyul-'Azim",
         urdu: "خدا (وہ معبود برحق ہے کہ) اس کے سوا کوئی عبادت کے لائق نہیں زندہ ہمیشہ رہنے والا اسے نہ اونگھ آتی ہے نہ نیند جو کچھ آسمانوں میں اور جو کچھ زمین میں ہیں سب اسی کا ہے کون ہے جو اس کی اجازت کے بغیر اس سے (کسی کی) سفارش کر سکے جو کچھ لوگوں کے روبرو ہو رہا ہے اور جو کچھ ان کے پیچھے ہوچکا ہے اسے سب معلوم ہے اور وہ اس کی معلومات میں سے کسی چیز پر دسترس حاصل نہیں کر سکتے ہاں جس قدر وہ چاہتا ہے (اسی قدر معلوم کرا دیتا ہے) اس کی بادشاہی (اور علم) آسمان اور زمین سب پر حاوی ہے اور اسے ان کی حفاظت کچھ بھی دشوار نہیں وہ بڑا عالی رتبہ اور جلیل القدر ہے",
@@ -121,10 +121,10 @@ export const DUA_GROUPS: { title: string; duas: Dua[] }[] = [
     ],
   },
   {
-    title: "Home, sleep and food",
+    title: ["Home, sleep and food", 'گھر، نیند اور کھانا'],
     duas: [
       {
-        title: "Before sleeping",
+        title: ["Before sleeping", 'سونے سے پہلے'],
         arabic: "بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا",
         roman: "Bismika Allahumma amutu wa ahya",
         urdu: "اے اللہ! تیرے ہی نام سے میں مرتا اور جیتا ہوں۔",
@@ -132,7 +132,7 @@ export const DUA_GROUPS: { title: string; duas: Dua[] }[] = [
         audio: require('../../assets/audio/duas/105.mp3'),
       },
       {
-        title: "On waking up",
+        title: ["On waking up", 'جاگنے پر'],
         arabic: "الْحَمْدُ للَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا، وَإِلَيْهِ النُّشُورُ",
         roman: "Alhamdu lillahil-ladhi ahyana ba'da ma amatana, wa ilayhin-nushur",
         urdu: "سب تعریف اللہ کے لیے ہے جس نے ہمیں موت دینے کے بعد زندہ کیا، اور اسی کی طرف اٹھ کر جانا ہے۔",
@@ -140,7 +140,7 @@ export const DUA_GROUPS: { title: string; duas: Dua[] }[] = [
         audio: require('../../assets/audio/duas/1.mp3'),
       },
       {
-        title: "Leaving home",
+        title: ["Leaving home", 'گھر سے نکلتے وقت'],
         arabic: "بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَاَ حَوْلَ وَلَا قُوَّةَ إِلاَّ بِاللَّهِ",
         roman: "Bismillahi, tawakkaltu 'alallahi, wa la hawla wa la quwwata illa billah",
         urdu: "اللہ کے نام سے، میں نے اللہ پر بھروسہ کیا، اور اللہ کے بغیر نہ کوئی طاقت ہے نہ قوت۔",
@@ -148,7 +148,7 @@ export const DUA_GROUPS: { title: string; duas: Dua[] }[] = [
         audio: require('../../assets/audio/duas/16.mp3'),
       },
       {
-        title: "Entering the washroom",
+        title: ["Entering the washroom", 'بیت الخلا جاتے وقت'],
         arabic: "بِسْمِ اللَّهِ، اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْخُبْثِ وَالْخَبائِث",
         roman: "Bismillah. Allahumma inni a'udhu bika minal-khubuthi wal-khaba'ith",
         urdu: "اللہ کے نام سے۔ اے اللہ! میں ناپاک جنوں اور جنیوں سے تیری پناہ مانگتا ہوں۔",
@@ -156,7 +156,7 @@ export const DUA_GROUPS: { title: string; duas: Dua[] }[] = [
         audio: require('../../assets/audio/duas/10.mp3'),
       },
       {
-        title: "Leaving the washroom",
+        title: ["Leaving the washroom", 'بیت الخلا سے نکلتے وقت'],
         arabic: "غُفْرَانَكَ",
         roman: "Ghufranak",
         urdu: "اے اللہ! میں تیری بخشش چاہتا ہوں۔",
@@ -164,14 +164,14 @@ export const DUA_GROUPS: { title: string; duas: Dua[] }[] = [
         audio: require('../../assets/audio/duas/11.mp3'),
       },
       {
-        title: "Before eating, or if you forgot at the start",
+        title: ["Before eating, or if you forgot at the start", 'کھانے سے پہلے، یا شروع میں بھول جائیں تو'],
         arabic: "بِسْمِ اللَّهِ ۔ بِسْمِ اللَّهِ فِي أَوَّلِهِ وَآخِرِهِ",
         roman: "Bismillah. If you forgot: Bismillahi fi awwalihi wa akhirih",
         urdu: "اللہ کے نام سے۔ اگر شروع میں بھول جائیں: اللہ کے نام سے، اس کے شروع میں بھی اور آخر میں بھی۔",
         english: "In the name of Allah. If you forgot: In the name of Allah, at its beginning and at its end.",
       },
       {
-        title: "After eating",
+        title: ["After eating", 'کھانے کے بعد'],
         arabic: "الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنِي هَذَا، وَرَزَقَنِيهِ، مِنْ غَيْرِ حَوْلٍ مِنِّي وَلاَ قُوَّةٍ",
         roman: "Alhamdu lillahil-ladhi at'amani hadha, wa razaqanihi, min ghayri hawlin minni wa la quwwah",
         urdu: "سب تعریف اللہ کے لیے ہے جس نے مجھے یہ کھلایا اور میری کسی طاقت اور قوت کے بغیر مجھے یہ عطا کیا۔",
@@ -179,7 +179,7 @@ export const DUA_GROUPS: { title: string; duas: Dua[] }[] = [
         audio: require('../../assets/audio/duas/180.mp3'),
       },
       {
-        title: "At iftar",
+        title: ["At iftar", 'افطار کے وقت'],
         arabic: "ذَهَبَ الظَّمَأُ وَابْتَلَّتِ العُرُوقُ، وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ",
         roman: "Dhahabaz-zama'u, wabtallatil-'uruqu, wa thabatal-ajru in sha'Allah",
         urdu: "پیاس بجھ گئی، رگیں تر ہو گئیں، اور ان شاء اللہ اجر ثابت ہو گیا۔",
@@ -189,17 +189,17 @@ export const DUA_GROUPS: { title: string; duas: Dua[] }[] = [
     ],
   },
   {
-    title: "Travel, worry and illness",
+    title: ["Travel, worry and illness", 'سفر، پریشانی اور بیماری'],
     duas: [
       {
-        title: "Riding and travel (Quran 43:13-14)",
+        title: ["Riding and travel (Quran 43:13-14)", 'سواری اور سفر (قرآن 43:13-14)'],
         arabic: "سُبْحَٰنَ ٱلَّذِى سَخَّرَ لَنَا هَٰذَا وَمَا كُنَّا لَهُۥ مُقْرِنِينَ وَإِنَّآ إِلَىٰ رَبِّنَا لَمُنقَلِبُونَ",
         roman: "Subhanal-ladhi sakh-khara lana hadha wa ma kunna lahu muqrinin, wa inna ila Rabbina lamunqalibun",
         urdu: "پاک ہے وہ جس نے اس (سواری) کو ہمارے قابو میں کر دیا، ورنہ ہم اسے قابو میں لانے والے نہ تھے، اور بے شک ہمیں اپنے رب کی طرف لوٹ کر جانا ہے۔",
         english: "Glory be to Him who has placed this at our service, for we could never have done it ourselves, and to our Lord we shall surely return.",
       },
       {
-        title: "Worry, sadness and debt",
+        title: ["Worry, sadness and debt", 'پریشانی، غم اور قرض'],
         arabic: "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْبُخْلِ وَالْجُبْنِ، وَضَلَعِ الدَّيْنِ وَغَلَبَةِ الرِّجَالِ",
         roman: "Allahumma inni a'udhu bika minal-hammi wal-hazan, wal-'ajzi wal-kasal, wal-bukhli wal-jubn, wa dala'id-dayni wa ghalabatir-rijal",
         urdu: "اے اللہ! میں تیری پناہ مانگتا ہوں فکر اور غم سے، عاجزی اور سستی سے، بخل اور بزدلی سے، قرض کے بوجھ اور لوگوں کے غلبے سے۔",
@@ -207,7 +207,7 @@ export const DUA_GROUPS: { title: string; duas: Dua[] }[] = [
         audio: require('../../assets/audio/duas/121.mp3'),
       },
       {
-        title: "For halal income",
+        title: ["For halal income", 'حلال روزی کے لیے'],
         arabic: "اللَّهُمَّ اكْفِنِي بِحَلاَلِكَ عَنْ حَرَامِكَ، وَأَغْنِنِي بِفَضْلِكَ عَمَّنْ سِوَاكَ",
         roman: "Allahummak-fini bi halalika 'an haramik, wa aghnini bi fadlika 'amman siwak",
         urdu: "اے اللہ! اپنے حلال کے ذریعے مجھے حرام سے بچا، اور اپنے فضل سے مجھے اپنے سوا سب سے بے نیاز کر دے۔",
@@ -215,16 +215,16 @@ export const DUA_GROUPS: { title: string; duas: Dua[] }[] = [
         audio: require('../../assets/audio/duas/136.mp3'),
       },
       {
-        title: "For a sick person",
+        title: ["For a sick person", 'بیمار کے لیے'],
         arabic: "أَسْأَلُ اللَّهَ الْعَظيمَ رَبَّ الْعَرْشِ الْعَظِيمِ أَنْ يَشْفيَكَ",
         roman: "As'alullahal-'azima Rabbal-'arshil-'azimi an yashfiyak",
         urdu: "میں عظمت والے اللہ سے، جو عرشِ عظیم کا رب ہے، سوال کرتا ہوں کہ وہ تمہیں شفا دے۔",
         english: "I ask Allah the Mighty, Lord of the Mighty Throne, to heal you.",
-        times: "7 times",
+        times: ["7 times", '7 بار'],
         audio: require('../../assets/audio/duas/148.mp3'),
       },
       {
-        title: "When it rains",
+        title: ["When it rains", 'بارش کے وقت'],
         arabic: "اللَّهُمَّ صَيِّباً نَافِعاً",
         roman: "Allahumma sayyiban nafi'a",
         urdu: "اے اللہ! اسے نفع دینے والی بارش بنا۔",
@@ -232,7 +232,7 @@ export const DUA_GROUPS: { title: string; duas: Dua[] }[] = [
         audio: require('../../assets/audio/duas/172.mp3'),
       },
       {
-        title: "When angry",
+        title: ["When angry", 'غصے کے وقت'],
         arabic: "أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ",
         roman: "A'udhu billahi minash-shaytanir-rajim",
         urdu: "میں شیطان مردود سے اللہ کی پناہ مانگتا ہوں۔",
@@ -240,7 +240,7 @@ export const DUA_GROUPS: { title: string; duas: Dua[] }[] = [
         audio: require('../../assets/audio/duas/193.mp3'),
       },
       {
-        title: "At the end of a gathering",
+        title: ["At the end of a gathering", 'مجلس کے آخر میں'],
         arabic: "سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ، أَشْهَدُ أَنْ لاَ إِلَهَ إِلاَّ أَنْتَ، أَسْتَغْفِرُكَ وَأَتُوبُ إِلَيْكَ",
         roman: "Subhanakallahumma wa bihamdika, ashhadu an la ilaha illa anta, astaghfiruka wa atubu ilayk",
         urdu: "اے اللہ! تو پاک ہے اور تیری ہی تعریف ہے۔ میں گواہی دیتا ہوں کہ تیرے سوا کوئی معبود نہیں، میں تجھ سے بخشش مانگتا ہوں اور تیری طرف توبہ کرتا ہوں۔",

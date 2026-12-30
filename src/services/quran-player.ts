@@ -3,6 +3,7 @@ import { AudioPlayer, createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { Directory, File, Paths } from 'expo-file-system';
 import { stopAdhan } from '@/services/adhan-player';
 import { passages, rowKey, type ReaderRow } from '@/services/quran';
+import { getTranslate } from '@/services/language';
 import { updateJournal } from '@/services/journal';
 import { getNextPrayer } from '@/services/prayer-times';
 import { storageService, TranslationLanguage } from '@/services/storage-service';
@@ -123,7 +124,9 @@ async function fetchTrack(track: Track, keep = false): Promise<File> {
       if (part.exists) part.delete();
     }
   }
-  throw new Error('No internet connection. Check it and press play again.');
+  throw new Error(
+    getTranslate()('No internet connection. Check it and press play again.', 'انٹرنیٹ نہیں ہے۔ چیک کر کے دوبارہ چلائیں۔')
+  );
 }
 
 export interface ListenOptions {
@@ -163,12 +166,13 @@ function getPlayer(): AudioPlayer {
 
 async function watchForAdhan() {
   adhanAt = Infinity;
-  const [location, settings, prefs] = await Promise.all([
+  const [location, settings, prefs, adhanEnabled] = await Promise.all([
     storageService.getLocation(),
     storageService.getSettings(),
     storageService.getNotificationPrefs(),
+    storageService.getAdhanEnabled(),
   ]);
-  if (!location) return;
+  if (!location || !adhanEnabled) return;
   const { key, at } = getNextPrayer(location, settings);
   if (prefs[key].enabled) adhanAt = at.getTime();
 }
@@ -182,8 +186,9 @@ async function playIndex(next: number) {
   }
   index = next;
   const { surah, ayah } = track.row;
-  const place = ayah === 0 ? `${surah.en} · Bismillah` : `${surah.en} · Ayah ${ayah}`;
-  const label = track.voice === 'ar' ? place : `${place} · ${track.voice === 'ur' ? 'Urdu' : 'English'}`;
+  const t = getTranslate();
+  const place = `${surah.en} · ${ayah === 0 ? 'Bismillah' : t(`Ayah ${ayah}`, `آیت ${ayah}`)}`;
+  const label = track.voice === 'ar' ? place : `${place} · ${track.voice === 'ur' ? 'اردو' : 'English'}`;
   updateJournal(() => ({ lastHeard: { href: `${href}&from=${rowKey(track.row)}`, label: state.title.endsWith(surah.en) ? place : `${state.title} · ${place}` } }));
   setState({ current: rowKey(track.row), label, loading: !savedFile(track), error: null });
 
@@ -241,7 +246,7 @@ export const quranPlayer = {
     if (!state.current) return;
     if (state.loading) turn++; // a download in progress must not start playing
     player?.pause();
-    setState({ playing: false, ...(state.loading && { loading: false, error: 'Paused' }) });
+    setState({ playing: false, ...(state.loading && { loading: false, error: getTranslate()('Paused', 'رکا ہوا ہے') }) });
   },
 
   /** Moves by whole ayahs. */

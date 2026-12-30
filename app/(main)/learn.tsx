@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius } from '@/constants/theme';
+import { useLanguage, useTranslate } from '@/contexts/language-context';
 import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
 import { ScreenHeader } from '@/components/common/screen-header';
 import { DuaCard, useDuaVoice } from '@/components/namaz/dua-card';
@@ -11,9 +12,12 @@ import { NAMAZ_STEPS, RAKATS, SHORT_SURAHS, WUDU_STEPS } from '@/data/namaz';
 import { getSurahs } from '@/services/quran';
 
 const TABS = ['Wudu', 'Namaz', 'Rakats', 'Short surahs'] as const;
+const TABS_URDU = { Wudu: 'وضو', Namaz: 'نماز', Rakats: 'رکعتیں', 'Short surahs': 'چھوٹی سورتیں' };
 
 export default function LearnScreen() {
   const theme = Colors[useAppColorScheme()];
+  const t = useTranslate();
+  const { language } = useLanguage();
   const router = useRouter();
   const { hush, listen } = useDuaVoice();
   const scroll = useRef<ScrollView>(null);
@@ -40,32 +44,36 @@ export default function LearnScreen() {
       <TouchableOpacity key={n} style={[...card, styles.surahRow]} onPress={() => openSurah(n)} activeOpacity={0.7}>
         <Ionicons name="play-circle" size={34} color={theme.primary} />
         <View style={styles.flex}>
-          <Text style={[styles.duaTitle, { color: theme.text }]}>Surah {surah.en}</Text>
+          <Text style={[styles.duaTitle, { color: theme.text }]}>
+            {t(`Surah ${surah.en}`, surah.name)}
+          </Text>
           <Text style={{ color: theme.textSecondary }}>
-            {surah.ayahs.length} ayahs · Arabic, Urdu and English
+            {t(`${surah.ayahs.length} ayahs`, `${surah.ayahs.length} آیات`)}
           </Text>
         </View>
-        <Text style={[styles.surahArabic, { color: theme.text }]}>{surah.name}</Text>
+        {language === 'en' && (
+          <Text style={[styles.surahArabic, { color: theme.text }]}>{surah.name}</Text>
+        )}
       </TouchableOpacity>
     );
   };
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
-      <ScreenHeader title="Learn Namaz" subtitle="Step by step, Hanafi method" />
+      <ScreenHeader title={t('Learn Namaz', 'نماز سیکھیں')} subtitle={t('Hanafi method', 'حنفی طریقہ')} />
       <View style={styles.tabs}>
-        {TABS.map((t) => (
+        {TABS.map((name) => (
           <TouchableOpacity
-            key={t}
-            style={[styles.tab, { borderBottomColor: tab === t ? theme.primary : 'transparent' }]}
+            key={name}
+            style={[styles.tab, { borderBottomColor: tab === name ? theme.primary : 'transparent' }]}
             onPress={() => {
               hush();
-              setTab(t);
+              setTab(name);
             }}
             accessibilityRole="tab"
-            accessibilityState={{ selected: tab === t }}
+            accessibilityState={{ selected: tab === name }}
           >
-            <Text style={[styles.tabText, { color: tab === t ? theme.primary : theme.textSecondary }]}>{t}</Text>
+            <Text style={[styles.tabText, { color: tab === name ? theme.primary : theme.textSecondary }]}>{t(name, TABS_URDU[name])}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -76,18 +84,23 @@ export default function LearnScreen() {
             <View key={w.english} style={card}>
               <Text style={[styles.duaTitle, { color: theme.primary }]}>
                 {i + 1}
-                {w.fard ? ' · Fard' : ''}
+                {w.fard ? ` · ${t('Fard', 'فرض')}` : ''}
               </Text>
-              <Text style={[styles.body, { color: theme.text }]}>{w.english}</Text>
-              <Text style={[styles.urdu, { color: theme.textSecondary }]}>{w.urdu}</Text>
+              {language !== 'ur' && <Text style={[styles.body, { color: theme.text }]}>{w.english}</Text>}
+              {language !== 'en' && (
+                <Text style={[styles.urdu, { color: theme.textSecondary }]}>{w.urdu}</Text>
+              )}
             </View>
           ))}
 
         {tab === 'Rakats' &&
           RAKATS.map((r) => (
-            <View key={r.name} style={card}>
-              <Text style={[styles.duaTitle, { color: theme.primary }]}>{r.name}</Text>
-              <Text style={[styles.body, { color: theme.text }]}>{r.parts}</Text>
+            <View key={r.name[0]} style={card}>
+              <Text style={[styles.duaTitle, { color: theme.primary }]}>{t(...r.name)}</Text>
+              {language !== 'ur' && <Text style={[styles.body, { color: theme.text }]}>{r.parts[0]}</Text>}
+              {language !== 'en' && (
+                <Text style={[styles.urdu, { color: theme.textSecondary }]}>{r.parts[1]}</Text>
+              )}
             </View>
           ))}
 
@@ -99,12 +112,18 @@ export default function LearnScreen() {
               <PostureFigure posture={step.posture} color={theme.primary} />
             </View>
             <Text style={[styles.stepCount, { color: theme.textSecondary }]}>
-              Step {stepIndex + 1} of {NAMAZ_STEPS.length}
+              {t(
+                `Step ${stepIndex + 1} of ${NAMAZ_STEPS.length}`,
+                `مرحلہ ${stepIndex + 1} از ${NAMAZ_STEPS.length}`
+              )}
             </Text>
-            <Text style={[styles.stepTitle, { color: theme.text }]}>{step.title}</Text>
-            <Text style={[styles.body, { color: theme.text }]}>{step.english}</Text>
-            <Text style={[styles.urdu, styles.stepUrdu, { color: theme.text }]}>{step.urdu}</Text>
-            {step.duas?.map((dua) => <DuaCard key={dua.title} dua={dua} onListen={listen} />)}
+            <Text style={[styles.stepTitle, { color: theme.text }]}>{t(...step.title)}</Text>
+            {language !== 'ur' && <Text style={[styles.body, { color: theme.text }]}>{step.english}</Text>}
+            {language !== 'en' && (
+              <Text style={[styles.urdu, { color: theme.text }]}>{step.urdu}</Text>
+            )}
+            <View style={styles.stepEnd} />
+            {step.duas?.map((dua) => <DuaCard key={dua.title[0]} dua={dua} onListen={listen} />)}
             {step.surah && surahRow(step.surah)}
           </>
         )}
@@ -117,14 +136,14 @@ export default function LearnScreen() {
             disabled={!stepIndex}
             onPress={() => goTo(stepIndex - 1)}
           >
-            <Text style={[styles.navText, { color: theme.primary }]}>Previous</Text>
+            <Text style={[styles.navText, { color: theme.primary }]}>{t('Previous', 'پچھلا')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.navButton, { borderColor: theme.primary, backgroundColor: theme.primary }]}
             onPress={() => goTo((stepIndex + 1) % NAMAZ_STEPS.length)}
           >
             <Text style={[styles.navText, { color: '#FFFFFF' }]}>
-              {stepIndex === NAMAZ_STEPS.length - 1 ? 'Start again' : 'Next step'}
+              {stepIndex === NAMAZ_STEPS.length - 1 ? t('Start again', 'دوبارہ شروع') : t('Next', 'اگلا')}
             </Text>
           </TouchableOpacity>
         </View>
@@ -143,8 +162,8 @@ const styles = StyleSheet.create({
   figure: { alignItems: 'center', marginBottom: Spacing.md },
   stepCount: { fontSize: 14, textAlign: 'center' },
   stepTitle: { fontSize: 24, fontWeight: '700', textAlign: 'center', marginVertical: Spacing.sm },
-  stepUrdu: { marginBottom: Spacing.lg },
-  card: { padding: Spacing.lg, borderRadius: BorderRadius.md, borderWidth: 1, marginBottom: Spacing.md },
+  stepEnd: { height: Spacing.lg },
+  card: { padding: Spacing.lg, borderRadius: BorderRadius.lg, borderWidth: 1, marginBottom: Spacing.md },
   surahRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   surahArabic: { fontSize: 18 },
   duaTitle: { fontSize: 16, fontWeight: '700', marginBottom: 2 },

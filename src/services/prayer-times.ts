@@ -6,11 +6,10 @@ import {
   PrayerTimes,
   Qibla,
 } from 'adhan';
+import { PRAYER_KEYS, type PrayerKey } from '@/constants/prayers';
 import { dayNumber, RAMADAN, toHijri } from '@/services/hijri';
 import type { AppSettings, SavedLocation } from '@/services/storage-service';
 
-export type PrayerKey = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
-export const PRAYER_KEYS: PrayerKey[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 export type DayTimes = Record<PrayerKey, Date> & { sunrise: Date; dateKey: string; isFriday: boolean };
 

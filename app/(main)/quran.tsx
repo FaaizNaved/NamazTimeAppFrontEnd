@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'r
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius } from '@/constants/theme';
+import { useTranslate } from '@/contexts/language-context';
 import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
 import { ScreenHeader } from '@/components/common/screen-header';
 import { useJournal } from '@/services/journal';
@@ -12,6 +13,7 @@ type Tab = 'para' | 'surah';
 
 export default function QuranScreen() {
   const theme = Colors[useAppColorScheme()];
+  const t = useTranslate();
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('para');
   const [query, setQuery] = useState('');
@@ -24,7 +26,7 @@ export default function QuranScreen() {
           key: `surah=${s.n}`,
           n: s.n,
           title: s.en,
-          detail: `${s.meaning} · ${s.ayahs.length} ayahs`,
+          detail: t(`${s.meaning}, ${s.ayahs.length} ayahs`, `${s.ayahs.length} آیات`),
           arabic: s.name,
         }))
       : PARA_NAMES.map((name, i) => {
@@ -33,20 +35,23 @@ export default function QuranScreen() {
             key: `para=${i + 1}`,
             n: i + 1,
             title: name,
-            detail: `Starts at ${first.surah.en}, ayah ${first.ayah}`,
+            detail: t(
+              `Starts at ${first.surah.en}, ayah ${first.ayah}`,
+              `${first.surah.name}، آیت ${first.ayah} سے`
+            ),
             arabic: `پارہ ${i + 1}`,
           };
         });
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
-      <ScreenHeader title="Quran" subtitle="Arabic with Urdu or English translation" />
+      <ScreenHeader title={t('Quran', 'قرآن')} subtitle={t('With translation', 'ترجمے کے ساتھ')} />
       <TextInput
         style={[
           styles.search,
           { color: theme.text, backgroundColor: theme.card, borderColor: theme.border },
         ]}
-        placeholder="Search a surah: Yaseen, 36, الملك"
+        placeholder={t('Search: Yaseen, 36', 'سورت تلاش کریں')}
         placeholderTextColor={theme.textMuted}
         value={query}
         onChangeText={setQuery}
@@ -54,19 +59,19 @@ export default function QuranScreen() {
       />
       {!query.trim() && (
         <View style={styles.tabs}>
-          {(['para', 'surah'] as Tab[]).map((t) => (
+          {(['para', 'surah'] as Tab[]).map((value) => (
             <TouchableOpacity
-              key={t}
+              key={value}
               style={[
                 styles.tab,
-                { borderColor: theme.primary, backgroundColor: tab === t ? theme.primary : theme.card },
+                { borderColor: theme.primary, backgroundColor: tab === value ? theme.primary : theme.card },
               ]}
-              onPress={() => setTab(t)}
+              onPress={() => setTab(value)}
               accessibilityRole="tab"
-              accessibilityState={{ selected: tab === t }}
+              accessibilityState={{ selected: tab === value }}
             >
-              <Text style={[styles.tabText, { color: tab === t ? '#FFFFFF' : theme.primary }]}>
-                {t === 'para' ? '30 Paras' : '114 Surahs'}
+              <Text style={[styles.tabText, { color: tab === value ? '#FFFFFF' : theme.primary }]}>
+                {value === 'para' ? t('30 Paras', '30 پارے') : t('114 Surahs', '114 سورتیں')}
               </Text>
             </TouchableOpacity>
           ))}
@@ -87,7 +92,9 @@ export default function QuranScreen() {
             >
               <Ionicons name="play-circle" size={34} color="#FFFFFF" />
               <View style={[styles.rowText, styles.resume]}>
-                <Text style={[styles.title, { color: '#FFFFFF' }]}>Continue listening</Text>
+                <Text style={[styles.title, { color: '#FFFFFF' }]}>
+                  {t('Continue listening', 'سننا جاری رکھیں')}
+                </Text>
                 <Text style={[styles.detail, { color: '#FFFFFF' }]}>{lastHeard.label}</Text>
               </View>
             </TouchableOpacity>
@@ -95,7 +102,7 @@ export default function QuranScreen() {
         }
         ListEmptyComponent={
           <Text style={[styles.empty, { color: theme.textSecondary }]}>
-            No surah found. Try its number or a shorter spelling.
+            {t('No surah found. Try its number or a shorter spelling.', 'کوئی سورت نہیں ملی۔ اس کا نمبر یا چھوٹے ہجے لکھیں۔')}
           </Text>
         }
         renderItem={({ item }) => (
@@ -136,14 +143,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: BorderRadius.md,
   },
-  tabText: { fontSize: 15, fontWeight: '700' },
+  tabText: { fontSize: 15, fontWeight: '700', textAlign: 'center' },
   list: { padding: Spacing.lg, paddingBottom: Spacing.xxxl },
   empty: { textAlign: 'center', fontSize: 15, marginTop: Spacing.xl },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: Spacing.lg,
-    borderRadius: BorderRadius.md,
+    borderRadius: BorderRadius.lg,
     borderWidth: 1,
     marginBottom: Spacing.sm,
   },

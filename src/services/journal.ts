@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { File, Paths } from 'expo-file-system';
-import type { PrayerKey } from '@/services/prayer-times';
+import type { PrayerKey } from '@/constants/prayers';
 
 /** Hanafis make up a missed Witr too, so it is counted with the five. */
 export type QazaKey = PrayerKey | 'witr';
