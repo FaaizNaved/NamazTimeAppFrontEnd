@@ -7,7 +7,6 @@ import 'react-native-reanimated';
 import { useEffect } from 'react';
 import { AppThemeProvider, useAppTheme } from '@/contexts/theme-context';
 import { Colors } from '@/constants/theme';
-import '@/services/background-scheduler';
 import { registerAdhanNotificationHandlers } from '@/services/notification-handler';
 import { notificationService } from '@/services/notification-service';
 import {

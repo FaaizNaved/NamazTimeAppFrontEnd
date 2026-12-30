@@ -29,7 +29,10 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "output": "static",
@@ -43,7 +46,9 @@
           "sounds": [
             "./assets/audio/azan_default.mp3",
             "./assets/audio/azan_fajr.mp3"
-          ]
+          ],
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#0D7377"
         }
       ],
       [
@@ -65,7 +70,22 @@
           "microphonePermission": false
         }
       ],
-      "expo-background-fetch"
+      "expo-background-fetch",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Your location gives the right azaan times and Qibla for where you are."
+        }
+      ],
+      "expo-asset",
+      "./plugins/back-minimises"
     ],
     "experiments": {
       "typedRoutes": true,

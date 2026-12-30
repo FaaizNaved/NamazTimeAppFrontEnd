@@ -1,15 +1,78 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { playAdhan, stopAdhan } from '@/services/adhan-player';
+import * as TaskManager from 'expo-task-manager';
+import { Href, router } from 'expo-router';
+import { isAdhanPlaying, playAdhan, stopAdhan } from '@/services/adhan-player';
+import { quranPlayer } from '@/services/quran-player';
+import { updateJournal } from '@/services/journal';
+import type { PrayerKey } from '@/services/prayer-times';
 import { isExpoGo } from '@/utils/runtime';
 
 export const ADHAN_CATEGORY_ID = 'adhan-alarm';
 export const STOP_ADHAN_ACTION = 'STOP_ADHAN';
 export const CHANNEL_DEFAULT = 'adhan_alarm_default';
 export const CHANNEL_FAJR = 'adhan_alarm_fajr';
-const PLAYING_NOTIFICATION_ID = 'adhan-playing';
+export const CHANNEL_JUMUAH = 'jumuah_reminder';
+export const JUMUAH_CATEGORY_ID = 'jumuah-reminder';
+export const CHANNEL_PRAYED = 'prayed_reminder';
+export const PRAYED_CATEGORY_ID = 'prayed-reminder';
+const PRAYED_ACTION = 'PRAYED';
+const NOT_YET_ACTION = 'NOT_YET';
+const JUMUAH_LATER_ACTION = 'JUMUAH_LATER';
+const NOTIFICATION_ACTION_TASK = 'notification-action';
+/** Opening the app from an adhan notification carries on with the adhan only while it is fresh. */
+const ADHAN_FRESH_MS = 3 * 60_000;
 
 let handlersRegistered = false;
+let appReady = false;
+let openWhenReady: Href | null = null;
+let lastHandled = '';
+
+// Stop pressed while the app is closed: removing the notification ends its sound.
+TaskManager.defineTask<Notifications.NotificationTaskPayload>(
+  NOTIFICATION_ACTION_TASK,
+  async ({ data }) => {
+    if (data && 'actionIdentifier' in data) {
+      await dismissIfActionOnly(data);
+    }
+  }
+);
+
+export function logPrayed(day: string, prayer: PrayerKey, prayed: boolean) {
+  updateJournal((j) => {
+    const others = (j.prayed[day] ?? []).filter((p) => p !== prayer);
+    return { prayed: { ...j.prayed, [day]: prayed ? [...others, prayer] : others } };
+  });
+}
+
+/** `prayed-asr-2026-12-24`; read back when its button is pressed. */
+export const prayedReminderId = (prayer: PrayerKey, day: string) => `prayed-${prayer}-${day}`;
+
+async function dismissIfActionOnly(response: Notifications.NotificationResponse) {
+  const { identifier } = response.notification.request;
+  if (response.actionIdentifier === PRAYED_ACTION) {
+    // From the id, because Android leaves `data` out when the app is closed.
+    const [, prayer, ...day] = identifier.split('-');
+    logPrayed(day.join('-'), prayer as PrayerKey, true);
+  }
+  if ([STOP_ADHAN_ACTION, JUMUAH_LATER_ACTION, PRAYED_ACTION, NOT_YET_ACTION].includes(response.actionIdentifier)) {
+    await Notifications.dismissNotificationAsync(identifier);
+  }
+}
+
+function open(route: Href) {
+  if (appReady) router.push(route);
+  else openWhenReady = route;
+}
+
+/** Home calls this once it is on screen, so a tapped reminder opens on top of it. */
+export function markAppReady() {
+  appReady = true;
+  if (openWhenReady) {
+    router.push(openWhenReady);
+    openWhenReady = null;
+  }
+}
 
 export async function setupAdhanNotificationInfrastructure() {
   if (isExpoGo) return;
@@ -25,7 +88,29 @@ export async function setupAdhanNotificationInfrastructure() {
     },
   ]);
 
+  await Notifications.setNotificationCategoryAsync(JUMUAH_CATEGORY_ID, [
+    { identifier: 'JUMUAH_PLAY', buttonTitle: 'Play Surah Al-Kahf' },
+    {
+      identifier: JUMUAH_LATER_ACTION,
+      buttonTitle: 'Not now',
+      options: { opensAppToForeground: false },
+    },
+  ]);
+
+  await Notifications.setNotificationCategoryAsync(PRAYED_CATEGORY_ID, [
+    { identifier: PRAYED_ACTION, buttonTitle: 'Yes, prayed', options: { opensAppToForeground: false } },
+    { identifier: NOT_YET_ACTION, buttonTitle: 'Not yet', options: { opensAppToForeground: false } },
+  ]);
+
   if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync(CHANNEL_PRAYED, {
+      name: 'Have you prayed?',
+      importance: Notifications.AndroidImportance.HIGH,
+    });
+    await Notifications.setNotificationChannelAsync(CHANNEL_JUMUAH, {
+      name: "Jumu'ah reminder",
+      importance: Notifications.AndroidImportance.HIGH,
+    });
     await Notifications.setNotificationChannelAsync(CHANNEL_DEFAULT, {
       name: 'Adhan Alarm',
       importance: Notifications.AndroidImportance.MAX,
@@ -54,36 +139,6 @@ export async function setupAdhanNotificationInfrastructure() {
   }
 }
 
-async function showPlayingNotification(prayerName: string) {
-  const NotificationsModule = await import('expo-notifications');
-  await NotificationsModule.scheduleNotificationAsync({
-    identifier: PLAYING_NOTIFICATION_ID,
-    content: {
-      title: `Adhan — ${prayerName}`,
-      body: 'Tap Stop to end the adhan.',
-      categoryIdentifier: ADHAN_CATEGORY_ID,
-      sticky: true,
-      priority: NotificationsModule.AndroidNotificationPriority.MAX,
-      ...(Platform.OS === 'android'
-        ? {
-            channelId: CHANNEL_DEFAULT,
-            ongoing: true,
-          }
-        : {}),
-    },
-    trigger: null,
-  });
-}
-
-async function dismissPlayingNotification() {
-  try {
-    await Notifications.dismissNotificationAsync(PLAYING_NOTIFICATION_ID);
-    await Notifications.cancelScheduledNotificationAsync(PLAYING_NOTIFICATION_ID);
-  } catch {
-    // ignore
-  }
-}
-
 function isAdhanPayload(data: Record<string, unknown> | undefined): boolean {
   return data?.type === 'adhan';
 }
@@ -92,35 +147,37 @@ export function registerAdhanNotificationHandlers() {
   if (isExpoGo || handlersRegistered) return;
   handlersRegistered = true;
 
-  Notifications.addNotificationReceivedListener((notification) => {
-    if (notification.request.identifier === PLAYING_NOTIFICATION_ID) return;
+  void Notifications.registerTaskAsync(NOTIFICATION_ACTION_TASK);
 
+  Notifications.addNotificationReceivedListener((notification) => {
     const data = notification.request.content.data as Record<string, unknown>;
     if (!isAdhanPayload(data)) return;
-
-    const prayerName = String(data.prayerName ?? data.prayer ?? 'Prayer');
-    const volume = Number(data.volume ?? 80);
-    const sound = String(data.sound ?? data.prayer ?? '');
-
-    void (async () => {
-      await playAdhan(sound, volume);
-      await showPlayingNotification(prayerName);
-    })();
+    quranPlayer.pause();
+    void playAdhan(String(data.sound ?? data.prayer ?? ''), Number(data.volume ?? 80));
   });
 
-  Notifications.addNotificationResponseReceivedListener((response) => {
-    const actionId = response.actionIdentifier;
-    const data = response.notification.request.content.data as Record<string, unknown>;
+  Notifications.addNotificationResponseReceivedListener(handleResponse);
+  const launchedBy = Notifications.getLastNotificationResponse();
+  if (launchedBy) handleResponse(launchedBy);
+}
 
-    if (actionId === STOP_ADHAN_ACTION) {
-      void (async () => {
-        await stopAdhan();
-        await dismissPlayingNotification();
-      })();
-    } else if (isAdhanPayload(data)) {
-      const volume = Number(data.volume ?? 80);
-      const sound = String(data.sound ?? data.prayer ?? '');
-      void playAdhan(sound, volume);
-    }
-  });
+function handleResponse(response: Notifications.NotificationResponse) {
+  const { request, date } = response.notification;
+  const id = `${request.identifier}|${date}|${response.actionIdentifier}`;
+  if (id === lastHandled) return;
+  lastHandled = id;
+  Notifications.clearLastNotificationResponse();
+
+  void dismissIfActionOnly(response);
+  const data = request.content.data as Record<string, unknown>;
+
+  if (response.actionIdentifier === STOP_ADHAN_ACTION) {
+    void stopAdhan();
+  } else if (data?.type === 'jumuah' && response.actionIdentifier !== JUMUAH_LATER_ACTION) {
+    open('/(main)/read?surah=18&autoplay=1');
+  } else if (data?.type === 'prayed' && response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) {
+    open('/(main)/tracker');
+  } else if (isAdhanPayload(data) && Date.now() - date < ADHAN_FRESH_MS && !isAdhanPlaying()) {
+    void playAdhan(String(data.sound ?? data.prayer ?? ''), Number(data.volume ?? 80));
+  }
 }

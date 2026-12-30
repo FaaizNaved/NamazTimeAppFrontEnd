@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, Switch } from 'react-native';
+import { View, Text, StyleSheet, Switch, TouchableOpacity } from 'react-native';
 import Slider from '@react-native-community/slider';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
@@ -14,6 +14,9 @@ interface PrayerCardProps {
   onToggleNotification: (value: boolean) => void;
   onVolumeChange: (value: number) => void;
   isFajr?: boolean;
+  prayed: boolean;
+  /** Unset until the prayer's time has come. */
+  onTogglePrayed?: (value: boolean) => void;
 }
 
 export function PrayerCard({
@@ -25,6 +28,8 @@ export function PrayerCard({
   onToggleNotification,
   onVolumeChange,
   isFajr = false,
+  prayed,
+  onTogglePrayed,
 }: PrayerCardProps) {
   const colorScheme = useAppColorScheme();
   const theme = Colors[colorScheme];
@@ -59,6 +64,21 @@ export function PrayerCard({
             //<Text style={[styles.fajrBadge, { color: theme.accent }]}>★ Special Azaan</Text>
           }
         </View>
+        {onTogglePrayed && (
+          <TouchableOpacity
+            style={[
+              styles.prayed,
+              { borderColor: theme.success, backgroundColor: prayed ? theme.success + '25' : 'transparent' },
+            ]}
+            onPress={() => onTogglePrayed(!prayed)}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: prayed }}
+            accessibilityLabel={`${name} prayed`}
+          >
+            <Ionicons name={prayed ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={theme.success} />
+            <Text style={[styles.prayedText, { color: theme.text }]}>Prayed</Text>
+          </TouchableOpacity>
+        )}
         <Text style={[styles.prayerTime, { color: accentColor }]}>{time}</Text>
       </View>
 
@@ -100,7 +120,7 @@ export function PrayerCard({
               maximumValue={100}
               step={5}
               value={volume}
-              onValueChange={onVolumeChange}
+              onSlidingComplete={onVolumeChange}
               minimumTrackTintColor={accentColor}
               maximumTrackTintColor={theme.sliderTrack}
               thumbTintColor={accentColor}
@@ -139,6 +159,17 @@ const styles = StyleSheet.create({
   nameContainer: {
     flex: 1,
   },
+  prayed: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+    minHeight: 40,
+    paddingHorizontal: Spacing.sm,
+    borderWidth: 1,
+    borderRadius: BorderRadius.full,
+    marginRight: Spacing.md,
+  },
+  prayedText: { fontSize: 13, fontWeight: '600' },
   prayerName: {
     fontSize: 17,
     fontWeight: '700',

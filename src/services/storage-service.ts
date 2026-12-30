@@ -4,6 +4,7 @@ const KEYS = {
   LOCATION: 'namaz_location',
   NOTIFICATION_PREFS: 'namaz_notification_prefs',
   THEME_MODE: 'namaz_theme_mode',
+  SETTINGS: 'namaz_settings',
 };
 
 export type ThemeMode = 'light' | 'dark' | 'system';
@@ -12,8 +13,44 @@ export interface SavedLocation {
   country: string;
   state: string;
   city: string;
-  locationCode?: string;
+  /** ISO code; decides the calculation method. */
+  countryCode?: string;
+  lat: number;
+  lon: number;
+  tz: string;
+  /** Set from GPS: follows the phone. */
+  auto?: boolean;
 }
+
+export type TranslationLanguage = 'ur' | 'en' | 'none';
+
+export interface AppSettings {
+  /** Unset: the usual one for the country. */
+  asrMadhab?: 'hanafi' | 'shafi';
+  /** Jumu'ah at the user's masjid, "13:30". Unset: Dhuhr. */
+  jumuahTime?: string;
+  jumuahReminder: boolean;
+  translation: TranslationLanguage;
+  /** The translation is heard after this many ayahs; 0 is after the whole surah. */
+  translateEvery: 0 | 1 | 5;
+  /** How many times each passage is recited before its translation, for learning by heart. */
+  repeat: 1 | 3 | 5;
+  /** Minutes added to a prayer time, to match the user's masjid. */
+  adjust: Partial<Record<keyof PrayerNotificationPrefs, number>>;
+  /** Asks "Have you prayed?" before a prayer's time ends, unless it is marked as prayed. */
+  prayedReminder: boolean;
+  /** Unset: the usual one for the country. */
+  hijriAdjust?: number;
+}
+
+const DEFAULT_SETTINGS: AppSettings = {
+  jumuahReminder: true,
+  translation: 'ur',
+  translateEvery: 1,
+  repeat: 1,
+  adjust: {},
+  prayedReminder: true,
+};
 
 export interface PrayerNotificationPrefs {
   fajr: { enabled: boolean; volume: number };
@@ -38,11 +75,20 @@ export const storageService = {
 
   getLocation: async (): Promise<SavedLocation | null> => {
     const value = await SecureStore.getItemAsync(KEYS.LOCATION);
-    return value ? JSON.parse(value) : null;
+    const location = value ? JSON.parse(value) : null;
+    // Locations saved by v1.0 have no coordinates: ask again.
+    return typeof location?.lat === 'number' ? location : null;
   },
 
-  clearLocation: async (): Promise<void> => {
-    await SecureStore.deleteItemAsync(KEYS.LOCATION);
+  getSettings: async (): Promise<AppSettings> => {
+    const value = await SecureStore.getItemAsync(KEYS.SETTINGS);
+    return { ...DEFAULT_SETTINGS, ...(value ? JSON.parse(value) : {}) };
+  },
+
+  saveSettings: async (changes: Partial<AppSettings>): Promise<AppSettings> => {
+    const next = { ...(await storageService.getSettings()), ...changes };
+    await SecureStore.setItemAsync(KEYS.SETTINGS, JSON.stringify(next));
+    return next;
   },
 
   saveNotificationPrefs: async (prefs: PrayerNotificationPrefs): Promise<void> => {

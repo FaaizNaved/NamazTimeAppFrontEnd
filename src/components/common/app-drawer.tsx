@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   Pressable,
   Modal,
+  ScrollView,
 } from 'react-native';
 import { useRouter, usePathname } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -16,11 +17,18 @@ import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
 interface MenuItem {
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
-  route: '/(main)/home' | '/(main)/settings';
+  route: `/(main)/${'home' | 'quran' | 'learn' | 'tracker' | 'tasbih' | 'duas' | 'calendar' | 'qibla' | 'settings'}`;
 }
 
 const MENU_ITEMS: MenuItem[] = [
   { label: 'Home', icon: 'home', route: '/(main)/home' },
+  { label: 'Quran', icon: 'book', route: '/(main)/quran' },
+  { label: 'Learn Namaz', icon: 'school', route: '/(main)/learn' },
+  { label: 'Namaz Tracker', icon: 'checkmark-done', route: '/(main)/tracker' },
+  { label: 'Tasbih', icon: 'finger-print', route: '/(main)/tasbih' },
+  { label: 'Duas and 99 Names', icon: 'heart', route: '/(main)/duas' },
+  { label: 'Islamic Calendar', icon: 'calendar', route: '/(main)/calendar' },
+  { label: 'Qibla', icon: 'compass', route: '/(main)/qibla' },
   { label: 'Settings', icon: 'settings', route: '/(main)/settings' },
 ];
 
@@ -81,7 +89,7 @@ export function AppDrawer({ children }: { children: React.ReactNode }) {
               </Text>
             </View>
 
-            <View style={styles.menuContainer}>
+            <ScrollView style={styles.menuContainer}>
               {MENU_ITEMS.map((item) => (
                 <TouchableOpacity
                   key={item.route}
@@ -98,7 +106,7 @@ export function AppDrawer({ children }: { children: React.ReactNode }) {
                   <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
                 </TouchableOpacity>
               ))}
-            </View>
+            </ScrollView>
 
             <View style={styles.drawerFooter}>
               <Text style={[styles.footerText, { color: theme.textMuted }]}>v1.0.0</Text>
@@ -168,7 +176,7 @@ const styles = StyleSheet.create({
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: Spacing.lg,
+    paddingVertical: Spacing.sm,
     paddingHorizontal: Spacing.md,
     borderRadius: BorderRadius.md,
     marginBottom: Spacing.xs,

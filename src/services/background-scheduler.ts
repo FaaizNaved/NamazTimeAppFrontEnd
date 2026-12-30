@@ -7,7 +7,7 @@ export const ADHAN_SCHEDULE_TASK = 'adhan-schedule-refresh';
 TaskManager.defineTask(ADHAN_SCHEDULE_TASK, async () => {
   try {
     const { performLocalAlarmScheduling } = await import('@/services/notification-service');
-    await performLocalAlarmScheduling({ force: false });
+    await performLocalAlarmScheduling();
     return BackgroundFetch.BackgroundFetchResult.NewData;
   } catch {
     return BackgroundFetch.BackgroundFetchResult.Failed;
@@ -33,9 +33,9 @@ export async function registerBackgroundScheduler(): Promise<void> {
   }
 }
 
-/** Runs on app launch — full 30-day schedule (forced refresh). */
+/** Runs on app launch — full 30-day schedule. */
 export async function runLaunchScheduleRefresh(): Promise<void> {
   if (isExpoGo) return;
   const { performLocalAlarmScheduling } = await import('@/services/notification-service');
-  await performLocalAlarmScheduling({ force: true });
+  await performLocalAlarmScheduling();
 }

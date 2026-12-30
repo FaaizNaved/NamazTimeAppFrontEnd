@@ -7,10 +7,14 @@ import {
   Modal,
   FlatList,
   Pressable,
+  TextInput,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
 import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+
+/** Lists longer than this get a search box. */
+const SEARCH_FROM = 12;
 
 interface DropdownPickerProps {
   label: string;
@@ -32,12 +36,19 @@ export function DropdownPicker({
   loading = false,
 }: DropdownPickerProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const shown = items.filter((i) => i.toLowerCase().includes(query.trim().toLowerCase()));
   const colorScheme = useAppColorScheme();
   const theme = Colors[colorScheme];
 
   const handleSelect = (value: string) => {
     onSelect(value);
+    close();
+  };
+
+  const close = () => {
     setIsOpen(false);
+    setQuery('');
   };
 
   return (
@@ -78,23 +89,39 @@ export function DropdownPicker({
         visible={isOpen}
         transparent
         animationType="fade"
-        onRequestClose={() => setIsOpen(false)}
+        onRequestClose={close}
       >
         <Pressable
           style={[styles.modalOverlay, { backgroundColor: theme.overlay }]}
-          onPress={() => setIsOpen(false)}
+          onPress={close}
         >
           <View style={[styles.modalContent, { backgroundColor: theme.card, ...Shadows.lg }]}>
             <View style={[styles.modalHeader, { borderBottomColor: theme.border }]}>
               <Text style={[styles.modalTitle, { color: theme.text }]}>
                 Select {label}
               </Text>
-              <TouchableOpacity onPress={() => setIsOpen(false)}>
+              <TouchableOpacity onPress={close}>
                 <Ionicons name="close-circle" size={28} color={theme.textMuted} />
               </TouchableOpacity>
             </View>
+            {items.length > SEARCH_FROM && (
+              <TextInput
+                style={[styles.search, { color: theme.text, borderColor: theme.border }]}
+                placeholder={`Search ${label.toLowerCase()}`}
+                placeholderTextColor={theme.textMuted}
+                value={query}
+                onChangeText={setQuery}
+                autoCorrect={false}
+              />
+            )}
             <FlatList
-              data={items}
+              data={shown}
+              keyboardShouldPersistTaps="handled"
+              ListEmptyComponent={
+                <Text style={[styles.empty, { color: theme.textSecondary }]}>
+                  Nothing found. Try the nearest bigger city.
+                </Text>
+              }
               keyExtractor={(item) => item}
               renderItem={({ item }) => (
                 <TouchableOpacity
@@ -184,6 +211,15 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
   },
+  search: {
+    margin: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderWidth: 1,
+    borderRadius: BorderRadius.md,
+    fontSize: 16,
+  },
+  empty: { padding: Spacing.xl, textAlign: 'center', fontSize: 14 },
   optionsList: {
     paddingHorizontal: Spacing.md,
   },

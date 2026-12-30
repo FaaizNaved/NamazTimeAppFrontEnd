@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   Alert,
   ScrollView,
   Switch,
+  Linking,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,8 +15,26 @@ import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
 import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
 import { useAppTheme } from '@/contexts/theme-context';
 import { useDrawer } from '@/components/common/drawer-context';
-import { storageService, ThemeMode } from '@/services/storage-service';
-import { notificationService } from '@/services/notification-service';
+import {
+  AppSettings,
+  SavedLocation,
+  storageService,
+  ThemeMode,
+} from '@/services/storage-service';
+import { notificationService, performLocalAlarmScheduling } from '@/services/notification-service';
+import { defaultMadhab, formatTime, getPrayerTimes, PRAYER_KEYS, PrayerKey } from '@/services/prayer-times';
+import { DropdownPicker } from '@/components/common/dropdown-picker';
+
+const TEST_SECONDS = 15;
+const ASR = { hanafi: 'Hanafi (later)', shafi: 'Shafi, Maliki, Hanbali (earlier)' };
+const DHUHR_TIME = 'Same as Dhuhr time';
+/** 12:00 to 3:00 PM, every 5 minutes. */
+const JUMUAH_TIMES = Array.from({ length: 37 }, (_, i) => {
+  const minutes = 12 * 60 + i * 5;
+  const h = Math.floor(minutes / 60);
+  const m = String(minutes % 60).padStart(2, '0');
+  return { value: `${h}:${m}`, label: `${h > 12 ? h - 12 : h}:${m} PM` };
+});
 
 interface SettingItemProps {
   icon: keyof typeof Ionicons.glyphMap;
@@ -81,22 +100,40 @@ export default function SettingsScreen() {
   const theme = Colors[colorScheme];
   const { themeMode, setThemeMode } = useAppTheme();
 
-  const handleChangeLocation = () => {
+  const [settings, setSettings] = useState<AppSettings | null>(null);
+  const [location, setLocation] = useState<SavedLocation | null>(null);
+
+  useEffect(() => {
+    void storageService.getSettings().then(setSettings);
+    void storageService.getLocation().then(setLocation);
+  }, []);
+
+  const change = async (changes: Partial<AppSettings>) => {
+    setSettings(await storageService.saveSettings(changes));
+    await performLocalAlarmScheduling();
+  };
+
+  const today = location && settings ? getPrayerTimes(location, settings)[0] : null;
+  const nudge = (key: PrayerKey, by: number) => {
+    const minutes = (settings?.adjust[key] ?? 0) + by;
+    if (Math.abs(minutes) <= 30) void change({ adjust: { ...settings?.adjust, [key]: minutes } });
+  };
+
+  const handleTestAdhan = async () => {
+    const ok = await notificationService.scheduleTestAdhan(TEST_SECONDS);
     Alert.alert(
-      'Change Location',
-      'This will take you back to the location setup screen. Continue?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Continue',
-          style: 'destructive',
-          onPress: async () => {
-            await notificationService.cancelAllScheduled();
-            await storageService.clearLocation();
-            router.replace('/location-setup');
-          },
-        },
-      ]
+      ok ? 'Now lock your phone' : 'Notifications are off',
+      ok
+        ? `The azaan will ring in ${TEST_SECONDS} seconds. If it does not, use "Azaan not ringing?" below.`
+        : 'Allow notifications for this app in your phone settings.'
+    );
+  };
+
+  const handleNotRinging = () => {
+    Alert.alert(
+      'Azaan not ringing?',
+      'Some phones (Xiaomi, Oppo, Vivo, Realme, Samsung) stop alarms to save battery. In the app settings, set Battery to "Unrestricted", allow Autostart, and turn notifications on. Also check that the alarm volume is up.',
+      [{ text: 'Close' }, { text: 'Open app settings', onPress: () => Linking.openSettings() }]
     );
   };
 
@@ -123,6 +160,7 @@ export default function SettingsScreen() {
       </View>
 
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
@@ -178,9 +216,120 @@ export default function SettingsScreen() {
         <SettingItem
           icon="location"
           label="Change Location"
-          subtitle="Update your city for accurate prayer times"
-          onPress={handleChangeLocation}
+          subtitle={
+            location
+              ? `${location.city}${location.auto ? ' (follows your GPS)' : ''}`
+              : 'Update your city for accurate prayer times'
+          }
+          onPress={() => router.push('/location-setup')}
         />
+
+        {settings && (
+          <>
+            <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>AZAAN</Text>
+            <DropdownPicker
+              label="Asr time"
+              placeholder=""
+              items={Object.values(ASR)}
+              selectedValue={ASR[settings.asrMadhab ?? defaultMadhab(location?.countryCode)]}
+              onSelect={(v) => change({ asrMadhab: v === ASR.hanafi ? 'hanafi' : 'shafi' })}
+            />
+            <View style={[styles.adjustCard, { backgroundColor: theme.card, borderColor: theme.borderLight }]}>
+              <Text style={[styles.settingLabel, { color: theme.text }]}>Match your masjid</Text>
+              <Text style={[styles.settingSubtitle, { color: theme.textSecondary }]}>
+                Move an azaan by a few minutes if your masjid calls it earlier or later
+              </Text>
+              {today &&
+                location &&
+                PRAYER_KEYS.map((key) => {
+                  const minutes = settings.adjust[key] ?? 0;
+                  const name = key[0].toUpperCase() + key.slice(1);
+                  return (
+                    <View key={key} style={styles.adjustRow}>
+                      <Text style={[styles.adjustName, { color: theme.text }]}>{name}</Text>
+                      <Text style={[styles.adjustTime, { color: theme.textSecondary }]}>
+                        {formatTime(today[key], location.tz)}
+                      </Text>
+                      <TouchableOpacity
+                        style={[styles.adjustButton, { borderColor: theme.primary }]}
+                        onPress={() => nudge(key, -1)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${name} one minute earlier`}
+                      >
+                        <Ionicons name="remove" size={20} color={theme.primary} />
+                      </TouchableOpacity>
+                      <Text style={[styles.adjustMinutes, { color: theme.text }]}>
+                        {minutes > 0 ? `+${minutes}` : minutes}
+                      </Text>
+                      <TouchableOpacity
+                        style={[styles.adjustButton, { borderColor: theme.primary }]}
+                        onPress={() => nudge(key, 1)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${name} one minute later`}
+                      >
+                        <Ionicons name="add" size={20} color={theme.primary} />
+                      </TouchableOpacity>
+                    </View>
+                  );
+                })}
+            </View>
+            <View
+              style={[styles.themeChipRow, { backgroundColor: theme.card, borderColor: theme.borderLight }]}
+            >
+              <View style={styles.settingTextContainer}>
+                <Text style={[styles.settingLabel, { color: theme.text }]}>Have you prayed?</Text>
+                <Text style={[styles.settingSubtitle, { color: theme.textSecondary }]}>
+                  Reminds you before a prayer time ends, unless you marked it as prayed
+                </Text>
+              </View>
+              <Switch
+                value={settings.prayedReminder}
+                onValueChange={(on) => change({ prayedReminder: on })}
+                trackColor={{ false: theme.sliderTrack, true: theme.primary + '80' }}
+                thumbColor={settings.prayedReminder ? theme.primary : theme.textMuted}
+              />
+            </View>
+            <SettingItem
+              icon="volume-high"
+              label="Test the azaan"
+              subtitle={`Rings in ${TEST_SECONDS} seconds, even with the phone locked`}
+              onPress={handleTestAdhan}
+            />
+            <SettingItem
+              icon="help-circle"
+              label="Azaan not ringing?"
+              subtitle="Fix battery and autostart settings"
+              onPress={handleNotRinging}
+            />
+
+            <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>{"JUMU'AH"}</Text>
+            <View
+              style={[styles.themeChipRow, { backgroundColor: theme.card, borderColor: theme.borderLight }]}
+            >
+              <View style={styles.settingTextContainer}>
+                <Text style={[styles.settingLabel, { color: theme.text }]}>Surah Al-Kahf reminder</Text>
+                <Text style={[styles.settingSubtitle, { color: theme.textSecondary }]}>
+                  {"Every Friday, 20 minutes before Jumu'ah"}
+                </Text>
+              </View>
+              <Switch
+                value={settings.jumuahReminder}
+                onValueChange={(on) => change({ jumuahReminder: on })}
+                trackColor={{ false: theme.sliderTrack, true: theme.primary + '80' }}
+                thumbColor={settings.jumuahReminder ? theme.primary : theme.textMuted}
+              />
+            </View>
+            <DropdownPicker
+              label="Jumu'ah at your masjid"
+              placeholder=""
+              items={[DHUHR_TIME, ...JUMUAH_TIMES.map((t) => t.label)]}
+              selectedValue={
+                JUMUAH_TIMES.find((t) => t.value === settings.jumuahTime)?.label ?? DHUHR_TIME
+              }
+              onSelect={(v) => change({ jumuahTime: JUMUAH_TIMES.find((t) => t.label === v)?.value })}
+            />
+          </>
+        )}
 
         <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>ABOUT</Text>
 
@@ -191,6 +340,11 @@ export default function SettingsScreen() {
           onPress={() => {}}
           iconColor={theme.accent}
         />
+        <Text style={[styles.settingSubtitle, { color: theme.textSecondary }]}>
+          Quran text: Tanzil Project (tanzil.net). Urdu: Fateh Muhammad Jalandhry, read by Shamshad
+          Ali Khan. English: Saheeh International, read by Ibrahim Walk. Recitation: Mishary Alafasy.
+          Duas: Hisn al-Muslim. City data: GeoNames (CC BY 4.0).
+        </Text>
       </ScrollView>
     </View>
   );
@@ -225,6 +379,12 @@ const styles = StyleSheet.create({
     marginTop: Spacing.lg,
     marginLeft: Spacing.xs,
   },
+  adjustCard: { padding: Spacing.lg, borderRadius: BorderRadius.lg, borderWidth: 1, marginBottom: Spacing.md },
+  adjustRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginTop: Spacing.sm },
+  adjustName: { flex: 1, fontSize: 16, fontWeight: '600' },
+  adjustTime: { fontSize: 15 },
+  adjustButton: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  adjustMinutes: { width: 36, fontSize: 16, fontWeight: '700', textAlign: 'center' },
   settingItem: {
     flexDirection: 'row',
     alignItems: 'center',
