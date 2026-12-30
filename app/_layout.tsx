@@ -6,6 +6,7 @@ import 'react-native-reanimated';
 
 import { useEffect } from 'react';
 import { AppThemeProvider, useAppTheme } from '@/contexts/theme-context';
+import { LanguageProvider } from '@/contexts/language-context';
 import { Colors } from '@/constants/theme';
 import '@/services/background-scheduler';
 import { registerAdhanNotificationHandlers } from '@/services/notification-handler';
@@ -66,7 +67,9 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <AppThemeProvider>
-        <RootLayoutNav />
+        <LanguageProvider>
+          <RootLayoutNav />
+        </LanguageProvider>
       </AppThemeProvider>
     </GestureHandlerRootView>
   );

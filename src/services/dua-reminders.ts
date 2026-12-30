@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { Dua, duaStorage, duaTitle } from '@/services/dua-storage';
+import { getTranslate } from '@/services/language';
 import { DUA_NOTIFICATION_PREFIX, notificationService } from '@/services/notification-service';
 import { isExpoGo } from '@/utils/runtime';
 
@@ -9,7 +10,7 @@ const CHANNEL_DUA = 'dua_reminder';
 async function setupChannel() {
   if (Platform.OS !== 'android') return;
   await Notifications.setNotificationChannelAsync(CHANNEL_DUA, {
-    name: 'Dua reminders',
+    name: getTranslate()('Dua reminders', 'دعا کی یاد دہانی'),
     importance: Notifications.AndroidImportance.HIGH,
     sound: 'default',
     vibrationPattern: [0, 250, 150, 250],
@@ -27,12 +28,19 @@ async function cancelWithPrefix(prefix: string) {
 
 async function schedule(dua: Dua) {
   for (const time of dua.times) {
+    const t = getTranslate();
     const [hour, minute] = time.split(':').map(Number);
     await Notifications.scheduleNotificationAsync({
       identifier: `${DUA_NOTIFICATION_PREFIX}${dua.id}-${time}`,
       content: {
-        title: `Dua reminder — ${duaTitle(dua)}`,
-        body: dua.target === 1 ? 'Time to read your dua.' : `Time to read it ${dua.target} times.`,
+        title: `${t('Dua reminder', 'دعا کی یاد دہانی')} — ${duaTitle(dua, t)}`,
+        body:
+          dua.target === 1
+            ? t('Time to read your dua.', 'دعا پڑھنے کا وقت ہو گیا۔')
+            : t(
+                `Time to read it ${dua.target} times.`,
+                `اسے ${dua.target} بار پڑھنے کا وقت ہو گیا۔`
+              ),
         sound: 'default',
         data: { type: 'dua', duaId: dua.id },
       },

@@ -13,9 +13,20 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
 import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
 import { useAppTheme } from '@/contexts/theme-context';
+import { useLanguage, useTranslate } from '@/contexts/language-context';
+import { Language } from '@/services/language';
 import { useDrawer } from '@/components/common/drawer-context';
 import { storageService, ThemeMode } from '@/services/storage-service';
 import { notificationService } from '@/services/notification-service';
+import { savePrayerTimes } from '@/services/prayer-times-cache';
+import { appVersion } from '@/utils/runtime';
+
+// Always in both languages, so anyone can find their own.
+const LANGUAGES: { value: Language; label: string }[] = [
+  { value: 'ur', label: 'صرف اردو · Urdu only' },
+  { value: 'en', label: 'English only · صرف انگریزی' },
+  { value: 'both', label: 'Urdu and English · اردو اور انگریزی' },
+];
 
 interface SettingItemProps {
   icon: keyof typeof Ionicons.glyphMap;
@@ -79,19 +90,25 @@ export default function SettingsScreen() {
   const router = useRouter();
   const colorScheme = useAppColorScheme();
   const theme = Colors[colorScheme];
+  const t = useTranslate();
+  const { language, setLanguage } = useLanguage();
   const { themeMode, setThemeMode } = useAppTheme();
 
   const handleChangeLocation = () => {
     Alert.alert(
-      'Change Location',
-      'This will take you back to the location setup screen. Continue?',
+      t('Change Location', 'مقام تبدیل کریں'),
+      t(
+        'This will take you back to the location setup screen. Continue?',
+        'آپ مقام چننے والی اسکرین پر واپس جائیں گے۔ جاری رکھیں؟'
+      ),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('Cancel', 'منسوخ'), style: 'cancel' },
         {
-          text: 'Continue',
+          text: t('Continue', 'جاری رکھیں'),
           style: 'destructive',
           onPress: async () => {
             await notificationService.cancelAdhanAlarms();
+            savePrayerTimes([]); // they belong to the old city
             await storageService.clearLocation();
             router.replace('/location-setup');
           },
@@ -117,7 +134,7 @@ export default function SettingsScreen() {
           >
             <Ionicons name="menu" size={26} color="#FFFFFF" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Settings</Text>
+          <Text style={styles.headerTitle}>{t('Settings', 'ترتیبات')}</Text>
           <View style={styles.headerRight} />
         </View>
       </View>
@@ -126,7 +143,36 @@ export default function SettingsScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>APPEARANCE</Text>
+        <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
+          {t('LANGUAGE', 'زبان')}
+        </Text>
+        {LANGUAGES.map(({ value, label }) => (
+          <TouchableOpacity
+            key={value}
+            style={[
+              styles.themeChipRow,
+              {
+                backgroundColor: theme.card,
+                borderColor: language === value ? theme.primary : theme.borderLight,
+              },
+            ]}
+            onPress={() => void setLanguage(value)}
+            activeOpacity={0.7}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: language === value }}
+          >
+            <Text style={[styles.themeChipLabel, { color: theme.text }]}>{label}</Text>
+            <Ionicons
+              name={language === value ? 'checkmark-circle' : 'ellipse-outline'}
+              size={22}
+              color={language === value ? theme.primary : theme.textMuted}
+            />
+          </TouchableOpacity>
+        ))}
+
+        <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
+          {t('APPEARANCE', 'ظاہری شکل')}
+        </Text>
 
         <View
           style={[
@@ -144,9 +190,11 @@ export default function SettingsScreen() {
             <Ionicons name="moon" size={22} color={theme.accent} />
           </View>
           <View style={styles.settingTextContainer}>
-            <Text style={[styles.settingLabel, { color: theme.text }]}>Dark Mode (AMOLED)</Text>
+            <Text style={[styles.settingLabel, { color: theme.text }]}>
+              {t('Dark Mode (AMOLED)', 'ڈارک موڈ')}
+            </Text>
             <Text style={[styles.settingSubtitle, { color: theme.textSecondary }]}>
-              Pure black background for OLED screens
+              {t('Pure black background for OLED screens.', 'اسکرین کا پس منظر مکمل سیاہ۔')}
             </Text>
           </View>
           <Switch
@@ -166,28 +214,41 @@ export default function SettingsScreen() {
           activeOpacity={0.7}
         >
           <Text style={[styles.themeChipLabel, { color: theme.textSecondary }]}>
-            Use system theme
+            {t('Use system theme', 'فون کی تھیم استعمال کریں')}
           </Text>
           {themeMode === 'system' && (
             <Ionicons name="checkmark-circle" size={22} color={theme.primary} />
           )}
         </TouchableOpacity>
 
-        <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>LOCATION</Text>
+        <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
+          {t('LOCATION', 'مقام')}
+        </Text>
 
         <SettingItem
           icon="location"
-          label="Change Location"
-          subtitle="Update your city for accurate prayer times"
+          label={t('Change Location', 'مقام تبدیل کریں')}
+          subtitle={t(
+            'Update your city for accurate prayer times.',
+            'نماز کے درست اوقات کے لیے اپنا شہر بدلیں۔'
+          )}
           onPress={handleChangeLocation}
         />
 
-        <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>ABOUT</Text>
+        <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
+          {t('ABOUT', 'معلومات')}
+        </Text>
+
+        <SettingItem
+          icon="people"
+          label={t('About Us', 'ہمارے بارے میں')}
+          onPress={() => router.push('/(main)/about')}
+        />
 
         <SettingItem
           icon="information-circle"
-          label="App Version"
-          subtitle="1.0.0"
+          label={t('App Version', 'ایپ کا ورژن')}
+          subtitle={appVersion}
           onPress={() => {}}
           iconColor={theme.accent}
         />
@@ -213,14 +274,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#FFFFFF',
     textAlign: 'center',
-    letterSpacing: 0.5,
   },
   headerRight: { width: 34 },
   scrollContent: { padding: Spacing.lg, paddingBottom: Spacing.xxxl },
   sectionTitle: {
     fontSize: 12,
     fontWeight: '700',
-    letterSpacing: 1,
     marginBottom: Spacing.md,
     marginTop: Spacing.lg,
     marginLeft: Spacing.xs,

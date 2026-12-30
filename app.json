@@ -2,7 +2,7 @@
   "expo": {
     "name": "NamazTimeApp",
     "slug": "NamazTimeApp",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "namaztimeapp",
@@ -13,6 +13,7 @@
     },
     "android": {
       "package": "com.mfaaiznaved.namaztimeapp",
+      "versionCode": 2,
       "permissions": [
         "RECEIVE_BOOT_COMPLETED",
         "VIBRATE",
@@ -81,6 +82,19 @@
         {
           "microphonePermission": "Allow $(PRODUCT_NAME) to listen to a dua and write it down for you.",
           "speechRecognitionPermission": "Allow $(PRODUCT_NAME) to turn a spoken dua into text."
+        }
+      ],
+      [
+        "expo-share-intent",
+        {
+          "disableIOS": true,
+          "androidIntentFilters": [
+            "text/plain",
+            "image/*"
+          ],
+          "androidMultiIntentFilters": [
+            "image/*"
+          ]
         }
       ]
     ],

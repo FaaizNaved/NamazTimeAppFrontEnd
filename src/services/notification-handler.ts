@@ -1,23 +1,26 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { playAdhan, stopAdhan } from '@/services/adhan-player';
+import { getTranslate } from '@/services/language';
 import { isExpoGo } from '@/utils/runtime';
 
 export const ADHAN_CATEGORY_ID = 'adhan-alarm';
 export const STOP_ADHAN_ACTION = 'STOP_ADHAN';
 export const CHANNEL_DEFAULT = 'adhan_alarm_default';
 export const CHANNEL_FAJR = 'adhan_alarm_fajr';
+export const CHANNEL_SILENT = 'prayer_time_silent';
 const PLAYING_NOTIFICATION_ID = 'adhan-playing';
 
 let handlersRegistered = false;
 
 export async function setupAdhanNotificationInfrastructure() {
   if (isExpoGo) return;
+  const t = getTranslate();
 
   await Notifications.setNotificationCategoryAsync(ADHAN_CATEGORY_ID, [
     {
       identifier: STOP_ADHAN_ACTION,
-      buttonTitle: 'Stop',
+      buttonTitle: t('Stop', 'روکیں'),
       options: {
         isDestructive: true,
         opensAppToForeground: false,
@@ -27,7 +30,7 @@ export async function setupAdhanNotificationInfrastructure() {
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(CHANNEL_DEFAULT, {
-      name: 'Adhan Alarm',
+      name: t('Adhan Alarm', 'اذان'),
       importance: Notifications.AndroidImportance.MAX,
       sound: 'azan_default',
       audioAttributes: {
@@ -39,8 +42,16 @@ export async function setupAdhanNotificationInfrastructure() {
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
     });
 
+    // Used while the adhan is switched off: a normal notification without sound.
+    await Notifications.setNotificationChannelAsync(CHANNEL_SILENT, {
+      name: t('Prayer time (no adhan)', 'نماز کا وقت (بغیر اذان)'),
+      importance: Notifications.AndroidImportance.HIGH,
+      sound: null,
+      vibrationPattern: [0, 250],
+    });
+
     await Notifications.setNotificationChannelAsync(CHANNEL_FAJR, {
-      name: 'Fajr Adhan Alarm',
+      name: t('Fajr Adhan Alarm', 'فجر کی اذان'),
       importance: Notifications.AndroidImportance.MAX,
       sound: 'azan_fajr',
       audioAttributes: {
@@ -55,12 +66,13 @@ export async function setupAdhanNotificationInfrastructure() {
 }
 
 async function showPlayingNotification(prayerName: string) {
+  const t = getTranslate();
   const NotificationsModule = await import('expo-notifications');
   await NotificationsModule.scheduleNotificationAsync({
     identifier: PLAYING_NOTIFICATION_ID,
     content: {
-      title: `Adhan — ${prayerName}`,
-      body: 'Tap Stop to end the adhan.',
+      title: `${t('Adhan', 'اذان')} — ${prayerName}`,
+      body: t('Tap Stop to end the adhan.', 'اذان بند کرنے کے لیے روکیں دبائیں۔'),
       categoryIdentifier: ADHAN_CATEGORY_ID,
       sticky: true,
       priority: NotificationsModule.AndroidNotificationPriority.MAX,
@@ -75,7 +87,7 @@ async function showPlayingNotification(prayerName: string) {
   });
 }
 
-async function dismissPlayingNotification() {
+export async function dismissPlayingNotification() {
   try {
     await Notifications.dismissNotificationAsync(PLAYING_NOTIFICATION_ID);
     await Notifications.cancelScheduledNotificationAsync(PLAYING_NOTIFICATION_ID);

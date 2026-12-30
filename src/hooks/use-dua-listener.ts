@@ -5,25 +5,56 @@ import {
   ExpoSpeechRecognitionModule,
   useSpeechRecognitionEvent,
 } from 'expo-speech-recognition';
+import { useTranslate } from '@/contexts/language-context';
 
 export const LISTEN_LANGUAGES = [
-  { label: 'Arabic', code: 'ar-SA' },
-  { label: 'Urdu', code: 'ur-PK' },
-  { label: 'Hindi', code: 'hi-IN' },
-  { label: 'English', code: 'en-US' },
+  { label: ['Arabic', 'عربی'], code: 'ar-SA' },
+  { label: ['Urdu', 'اردو'], code: 'ur-PK' },
+  { label: ['Hindi', 'ہندی'], code: 'hi-IN' },
+  { label: ['English', 'انگریزی'], code: 'en-US' },
 ] as const;
 
 export type ListenLanguage = (typeof LISTEN_LANGUAGES)[number]['code'];
 
-const ERROR_MESSAGES: Partial<Record<ExpoSpeechRecognitionErrorCode, string>> = {
-  'not-allowed': 'Microphone or speech permission is off. Turn it on in your phone settings.',
-  'service-not-allowed': 'Speech recognition is turned off on this phone.',
-  'language-not-supported': 'This phone cannot write down this language yet.',
-  network: 'No internet. Connect once, or download the language for offline use.',
-  'no-speech': 'Nothing was heard. Turn the volume up and try again.',
-  'speech-timeout': 'Nothing was heard. Turn the volume up and try again.',
-  'audio-capture': 'The microphone could not be used. Close other apps using it and try again.',
-  busy: 'Speech recognition is busy. Wait a moment and try again.',
+type Message = [english: string, urdu: string];
+
+const PERMISSION_OFF: Message = [
+  'Microphone or speech permission is off. Turn it on in your phone settings.',
+  'مائیکروفون کی اجازت بند ہے۔ فون کی ترتیبات میں اسے آن کریں۔',
+];
+const NOTHING_HEARD: Message = [
+  'Nothing was heard. Turn the volume up and try again.',
+  'کچھ سنائی نہیں دیا۔ آواز بڑھا کر دوبارہ کوشش کریں۔',
+];
+const COULD_NOT_LISTEN: Message = [
+  'Could not listen. Please try again.',
+  'سنا نہیں جا سکا۔ دوبارہ کوشش کریں۔',
+];
+
+const ERROR_MESSAGES: Partial<Record<ExpoSpeechRecognitionErrorCode, Message>> = {
+  'not-allowed': PERMISSION_OFF,
+  'service-not-allowed': [
+    'Speech recognition is turned off on this phone.',
+    'اس فون پر آواز پہچاننے کی سہولت بند ہے۔',
+  ],
+  'language-not-supported': [
+    'This phone cannot write down this language yet.',
+    'یہ فون ابھی یہ زبان نہیں لکھ سکتا۔',
+  ],
+  network: [
+    'No internet. Connect once, or download the language for offline use.',
+    'انٹرنیٹ نہیں ہے۔ ایک بار جڑیں، یا زبان ڈاؤن لوڈ کر لیں۔',
+  ],
+  'no-speech': NOTHING_HEARD,
+  'speech-timeout': NOTHING_HEARD,
+  'audio-capture': [
+    'The microphone could not be used. Close other apps using it and try again.',
+    'مائیکروفون استعمال نہیں ہو سکا۔ دوسری ایپس بند کر کے دوبارہ کوشش کریں۔',
+  ],
+  busy: [
+    'Speech recognition is busy. Wait a moment and try again.',
+    'آواز پہچاننے کی سہولت مصروف ہے۔ تھوڑی دیر بعد کوشش کریں۔',
+  ],
 };
 
 /** Matching language already downloaded on the phone, if there is one. */
@@ -44,6 +75,7 @@ async function findOfflineLocale(language: ListenLanguage): Promise<string | nul
 
 /** Writes down what the microphone hears, and keeps the recording when the phone can. */
 export function useDuaListener() {
+  const t = useTranslate();
   const [listening, setListening] = useState(false);
   const [finished, setFinished] = useState<string[]>([]);
   const [current, setCurrent] = useState('');
@@ -82,7 +114,7 @@ export function useDuaListener() {
   });
   useSpeechRecognitionEvent('error', (event) => {
     if (event.error === 'aborted') return;
-    setMessage(ERROR_MESSAGES[event.error] ?? 'Could not listen. Please try again.');
+    setMessage(t(...(ERROR_MESSAGES[event.error] ?? COULD_NOT_LISTEN)));
   });
 
   useEffect(() => {
@@ -103,11 +135,16 @@ export function useDuaListener() {
       const { granted } = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
       if (!mounted.current) return;
       if (!granted) {
-        setMessage(ERROR_MESSAGES['not-allowed'] ?? '');
+        setMessage(t(...PERMISSION_OFF));
         return;
       }
       if (!ExpoSpeechRecognitionModule.isRecognitionAvailable()) {
-        setMessage('Speech recognition is not available on this phone.');
+        setMessage(
+          t(
+            'Speech recognition is not available on this phone.',
+            'اس فون پر آواز پہچاننے کی سہولت موجود نہیں۔'
+          )
+        );
         return;
       }
 
@@ -129,7 +166,7 @@ export function useDuaListener() {
         },
       });
     } catch {
-      setMessage('Could not listen. Please try again.');
+      setMessage(t(...COULD_NOT_LISTEN));
     }
   };
 
@@ -140,13 +177,24 @@ export function useDuaListener() {
       });
       setMessage(
         result.status === 'download_success'
-          ? 'Downloaded. This language now works without internet.'
+          ? t(
+              'Downloaded. This language now works without internet.',
+              'ڈاؤن لوڈ ہو گئی۔ اب یہ زبان انٹرنیٹ کے بغیر چلے گی۔'
+            )
           : result.status === 'opened_dialog'
-            ? 'Finish the download in the window that opened.'
-            : 'Download cancelled.'
+            ? t(
+                'Finish the download in the window that opened.',
+                'کھلنے والی ونڈو میں ڈاؤن لوڈ مکمل کریں۔'
+              )
+            : t('Download cancelled.', 'ڈاؤن لوڈ منسوخ ہو گیا۔')
       );
     } catch {
-      setMessage('This phone cannot download this language for offline use.');
+      setMessage(
+        t(
+          'This phone cannot download this language for offline use.',
+          'یہ فون یہ زبان ڈاؤن لوڈ نہیں کر سکتا۔'
+        )
+      );
     }
   };
 

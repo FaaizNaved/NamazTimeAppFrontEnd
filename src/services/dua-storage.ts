@@ -1,4 +1,9 @@
 import { Directory, File, Paths } from 'expo-file-system';
+import type { PrayerKey } from '@/constants/prayers';
+import type { Translate } from '@/services/language';
+
+/** Reads are counted per namaz, or for the whole day when no namaz is chosen. */
+type CountSlot = PrayerKey | 'day';
 
 /**
  * Favourite duas live entirely on the phone: one JSON file plus the images,
@@ -10,18 +15,22 @@ export interface Dua {
   title: string;
   /** The dua itself, e.g. the Arabic text. */
   text: string;
+  /** The same dua, or its meaning, in Urdu. */
+  urdu: string;
   /** Meaning, transliteration or any personal note. */
   notes: string;
   link: string;
   /** Media is stored as file names, because the app folder path can change after an update. */
-  image: string | null;
+  images: string[];
   clip: string | null;
   recording: string | null;
-  /** How many times to read it each day. */
+  /** Namaz after which to read it; empty means any time of the day. */
+  prayers: PrayerKey[];
+  /** How many times to read it each day, or after each chosen namaz. */
   target: number;
   /** Daily reminder times as 24-hour "HH:MM". */
   times: string[];
-  progress: { date: string; count: number };
+  progress: { date: string; counts: Partial<Record<CountSlot, number>> };
   createdAt: number;
 }
 
@@ -29,7 +38,6 @@ export type DuaDraft = Omit<Dua, 'id' | 'progress' | 'createdAt'>;
 
 type MediaField = 'image' | 'clip' | 'recording';
 
-const MEDIA_FIELDS: MediaField[] = ['image', 'clip', 'recording'];
 const DEFAULT_EXTENSION: Record<MediaField, string> = {
   image: 'jpg',
   clip: 'mp4',
@@ -44,12 +52,29 @@ function ensureDirs() {
   mediaDir().create({ intermediates: true, idempotent: true });
 }
 
+/** Fills in fields that duas saved by an older version of the app do not have. */
+function upgrade(
+  saved: Dua & { image?: string | null; progress: { count?: number } }
+): Dua {
+  const { image, ...dua } = saved;
+  return {
+    ...dua,
+    urdu: dua.urdu ?? '',
+    images: dua.images ?? (image ? [image] : []),
+    prayers: dua.prayers ?? [],
+    progress: {
+      date: dua.progress.date,
+      counts: dua.progress.counts ?? { day: dua.progress.count ?? 0 },
+    },
+  };
+}
+
 function readAll(): Dua[] {
   const file = dataFile();
   if (!file.exists) return [];
   try {
     const parsed = JSON.parse(file.textSync());
-    if (Array.isArray(parsed)) return parsed;
+    if (Array.isArray(parsed)) return parsed.map(upgrade);
   } catch {
     // fall through: keep the unreadable file instead of overwriting it
   }
@@ -62,22 +87,24 @@ function writeAll(duas: Dua[]) {
   dataFile().write(JSON.stringify(duas));
 }
 
+const randomPart = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
 /** True for a freshly picked file that has not been copied into the app yet. */
 function isPickedFile(value: string): boolean {
   return value.startsWith('file:');
 }
 
-function importMedia(value: string | null, id: string, field: MediaField): string | null {
-  if (!value || !isPickedFile(value)) return value;
+function importMedia(value: string, id: string, field: MediaField): string {
+  if (!isPickedFile(value)) return value;
   const extension = value.match(/\.([a-z0-9]{1,5})$/i)?.[1] ?? DEFAULT_EXTENSION[field];
-  const name = `${id}-${field}-${Date.now()}.${extension}`;
+  const name = `${id}-${field}-${randomPart()}.${extension}`;
   new File(value).copy(new File(mediaDir(), name));
   return name;
 }
 
 /** Removes media no saved dua points to any more (replaced or deleted). */
 function pruneMedia(duas: Dua[]) {
-  const used = new Set(duas.flatMap((dua) => MEDIA_FIELDS.map((field) => dua[field])));
+  const used = new Set(duas.flatMap((dua) => [...dua.images, dua.clip, dua.recording]));
   for (const entry of mediaDir().list()) {
     if (entry instanceof File && !used.has(entry.uri.split('/').pop() ?? '')) {
       try {
@@ -95,16 +122,27 @@ export function localDateKey(date = new Date()): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
-/** Today's count; it starts again from 0 every day. */
-export function countToday(dua: Dua): number {
-  return dua.progress.date === localDateKey() ? dua.progress.count : 0;
+/** Today's count, for one namaz or the whole day; it starts again from 0 every day. */
+export function countToday(dua: Dua, prayer: PrayerKey | null): number {
+  if (dua.progress.date !== localDateKey()) return 0;
+  return dua.progress.counts[prayer ?? 'day'] ?? 0;
+}
+
+/** Today's progress over everything the dua asks for, or for one namaz only. */
+export function progressToday(dua: Dua, prayer: PrayerKey | null): { count: number; total: number } {
+  const slots = prayer ? [prayer] : dua.prayers.length > 0 ? dua.prayers : [null];
+  return {
+    // Extra reads after one namaz do not make up for another.
+    count: slots.reduce((sum, slot) => sum + Math.min(countToday(dua, slot), dua.target), 0),
+    total: dua.target * slots.length,
+  };
 }
 
 /** Heading for a dua, even when the user did not type a title. */
-export function duaTitle(dua: Pick<Dua, 'title' | 'text'>): string {
+export function duaTitle(dua: Pick<Dua, 'title' | 'text' | 'urdu'>, t: Translate): string {
   if (dua.title) return dua.title;
-  const firstLine = dua.text.split('\n')[0];
-  if (!firstLine) return 'My dua';
+  const firstLine = (dua.text || dua.urdu).split('\n')[0];
+  if (!firstLine) return t('My dua', 'میری دعا');
   return firstLine.length > 40 ? `${firstLine.slice(0, 40)}…` : firstLine;
 }
 
@@ -114,8 +152,11 @@ export function mediaUri(value: string): string {
 }
 
 export const duaStorage = {
-  /** Newest first. */
-  list: (): Dua[] => readAll().sort((a, b) => b.createdAt - a.createdAt),
+  /** Newest first; only the duas of one namaz when `prayer` is given. */
+  list: (prayer: PrayerKey | null = null): Dua[] =>
+    readAll()
+      .filter((dua) => !prayer || dua.prayers.includes(prayer))
+      .sort((a, b) => b.createdAt - a.createdAt),
 
   get: (id: string): Dua | null => readAll().find((dua) => dua.id === id) ?? null,
 
@@ -124,14 +165,14 @@ export const duaStorage = {
     ensureDirs();
     const duas = readAll();
     const existing = duas.find((dua) => dua.id === existingId);
-    const id = existing?.id ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+    const id = existing?.id ?? randomPart();
     const saved: Dua = {
       ...draft,
       id,
-      image: importMedia(draft.image, id, 'image'),
-      clip: importMedia(draft.clip, id, 'clip'),
-      recording: importMedia(draft.recording, id, 'recording'),
-      progress: existing?.progress ?? { date: localDateKey(), count: 0 },
+      images: draft.images.map((image) => importMedia(image, id, 'image')),
+      clip: draft.clip && importMedia(draft.clip, id, 'clip'),
+      recording: draft.recording && importMedia(draft.recording, id, 'recording'),
+      progress: existing?.progress ?? { date: localDateKey(), counts: {} },
       createdAt: existing?.createdAt ?? Date.now(),
     };
     const next = [...duas.filter((dua) => dua.id !== id), saved];
@@ -140,13 +181,14 @@ export const duaStorage = {
     return saved;
   },
 
-  setCount: (id: string, count: number): Dua | null => {
+  setCount: (id: string, prayer: PrayerKey | null, count: number) => {
     const duas = readAll();
     const dua = duas.find((item) => item.id === id);
-    if (!dua) return null;
-    dua.progress = { date: localDateKey(), count: Math.max(0, count) };
+    if (!dua) return;
+    const today = localDateKey();
+    const counts = dua.progress.date === today ? dua.progress.counts : {};
+    dua.progress = { date: today, counts: { ...counts, [prayer ?? 'day']: Math.max(0, count) } };
     writeAll(duas);
-    return dua;
   },
 
   remove: (id: string) => {

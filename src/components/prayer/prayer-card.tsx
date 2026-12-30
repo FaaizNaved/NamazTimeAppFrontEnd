@@ -1,31 +1,42 @@
 import React from 'react';
-import { View, Text, StyleSheet, Switch } from 'react-native';
+import { View, Text, StyleSheet, Switch, TouchableOpacity } from 'react-native';
 import Slider from '@react-native-community/slider';
 import { Ionicons } from '@expo/vector-icons';
+import { PRAYER_NAMES, PrayerKey, prayerLabel } from '@/constants/prayers';
 import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
+import { useTranslate } from '@/contexts/language-context';
 import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
 
 interface PrayerCardProps {
-  name: string;
+  prayer: PrayerKey;
   time: string;
   icon: keyof typeof Ionicons.glyphMap;
   notificationEnabled: boolean;
   volume: number;
+  /** The volume is for the adhan, so it is hidden while the adhan is off. */
+  showVolume: boolean;
   onToggleNotification: (value: boolean) => void;
   onVolumeChange: (value: number) => void;
   isFajr?: boolean;
+  /** Duas the user saved to read after this namaz. */
+  duaCount: number;
+  onOpenDuas: () => void;
 }
 
 export function PrayerCard({
-  name,
+  prayer,
   time,
   icon,
   notificationEnabled,
   volume,
+  showVolume,
   onToggleNotification,
   onVolumeChange,
   isFajr = false,
+  duaCount,
+  onOpenDuas,
 }: PrayerCardProps) {
+  const t = useTranslate();
   const colorScheme = useAppColorScheme();
   const theme = Colors[colorScheme];
 
@@ -54,13 +65,33 @@ export function PrayerCard({
           <Ionicons name={icon} size={24} color={accentColor} />
         </View>
         <View style={styles.nameContainer}>
-          <Text style={[styles.prayerName, { color: theme.text }]}>{name}</Text>
+          <Text style={[styles.prayerName, { color: theme.text }]}>
+            {prayerLabel(prayer, t)}
+          </Text>
           {isFajr 
             //<Text style={[styles.fajrBadge, { color: theme.accent }]}>★ Special Azaan</Text>
           }
         </View>
         <Text style={[styles.prayerTime, { color: accentColor }]}>{time}</Text>
       </View>
+
+      {duaCount > 0 ? (
+        <TouchableOpacity
+          onPress={onOpenDuas}
+          accessibilityRole="button"
+          style={[styles.duasRow, { borderTopColor: theme.borderLight }]}
+        >
+          <Ionicons name="heart" size={18} color={accentColor} />
+          <Text style={[styles.toggleLabel, { color: theme.text }]}>
+            {t(
+              `Duas after ${PRAYER_NAMES[prayer].en}`,
+              `${PRAYER_NAMES[prayer].ur} کے بعد کی دعائیں`
+            )}{' '}
+            ({duaCount})
+          </Text>
+          <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+        </TouchableOpacity>
+      ) : null}
 
       {/* Bottom Row: Toggle + Volume */}
       <View style={[styles.bottomRow, { borderTopColor: theme.borderLight }]}>
@@ -76,7 +107,7 @@ export function PrayerCard({
               { color: notificationEnabled ? theme.text : theme.textMuted },
             ]}
           >
-            Notification
+            {t('Notification', 'اطلاع')}
           </Text>
           <Switch
             value={notificationEnabled}
@@ -87,7 +118,7 @@ export function PrayerCard({
           />
         </View>
 
-        {notificationEnabled && (
+        {notificationEnabled && showVolume && (
           <View style={styles.volumeRow}>
             <Ionicons
               name={volume === 0 ? 'volume-mute' : volume < 50 ? 'volume-low' : 'volume-high'}
@@ -142,7 +173,6 @@ const styles = StyleSheet.create({
   prayerName: {
     fontSize: 17,
     fontWeight: '700',
-    letterSpacing: 0.3,
   },
   fajrBadge: {
     fontSize: 11,
@@ -154,6 +184,14 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '700',
     letterSpacing: 0.5,
+  },
+  duasRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    minHeight: 48,
+    paddingHorizontal: Spacing.lg,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   bottomRow: {
     paddingHorizontal: Spacing.lg,

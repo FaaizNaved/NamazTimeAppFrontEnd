@@ -5,6 +5,7 @@ import { WebView } from 'react-native-webview';
 import { ScreenHeader } from '@/components/common/screen-header';
 import { isAudioFile, MediaPlayer } from '@/components/dua/media-player';
 import { BorderRadius, Colors, Spacing } from '@/constants/theme';
+import { useTranslate } from '@/contexts/language-context';
 import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
 import { LISTEN_LANGUAGES, ListenLanguage, useDuaListener } from '@/hooks/use-dua-listener';
 
@@ -22,20 +23,27 @@ interface ListenSheetProps {
  */
 export default function ListenSheet({ clipUri, link, onClose, onDone }: ListenSheetProps) {
   const theme = Colors[useAppColorScheme()];
+  const t = useTranslate();
   const [language, setLanguage] = useState<ListenLanguage>('ar-SA');
   const listener = useDuaListener();
   const hasResult = !listener.listening && (listener.transcript || listener.recording);
 
   const hint = clipUri || link
-    ? 'Turn the volume up, tap Start, then play the video. The phone listens and writes the dua.'
-    : 'Tap Start, then recite the dua or play it near the phone.';
+    ? t(
+        'Turn the volume up, tap Start, then play the video. The phone listens and writes the dua.',
+        'آواز بڑھائیں، شروع کریں دبائیں، پھر ویڈیو چلائیں۔ فون سن کر دعا لکھے گا۔'
+      )
+    : t(
+        'Tap Start, then recite the dua or play it near the phone.',
+        'شروع کریں دبائیں، پھر دعا پڑھیں یا فون کے پاس چلائیں۔'
+      );
 
   return (
     <Modal visible animationType="slide" onRequestClose={onClose}>
       <View style={[styles.screen, { backgroundColor: theme.background }]}>
         <ScreenHeader
-          title="Listen & write"
-          left={{ icon: 'close', label: 'Close', onPress: onClose }}
+          title={t('Listen & write', 'سنیں اور لکھیں')}
+          left={{ icon: 'close', label: t('Close', 'بند کریں'), onPress: onClose }}
         />
 
         {clipUri ? (
@@ -75,7 +83,7 @@ export default function ListenSheet({ clipUri, link, onClose, onDone }: ListenSh
                   ]}
                 >
                   <Text style={{ color: selected ? '#FFFFFF' : theme.text, fontWeight: '600' }}>
-                    {item.label}
+                    {t(item.label[0], item.label[1])}
                   </Text>
                 </TouchableOpacity>
               );
@@ -89,7 +97,7 @@ export default function ListenSheet({ clipUri, link, onClose, onDone }: ListenSh
                 { color: listener.transcript ? theme.text : theme.textSecondary },
               ]}
             >
-              {listener.transcript || (listener.listening ? 'Listening…' : hint)}
+              {listener.transcript || (listener.listening ? t('Listening…', 'سن رہا ہے…') : hint)}
             </Text>
           </ScrollView>
 
@@ -108,7 +116,11 @@ export default function ListenSheet({ clipUri, link, onClose, onDone }: ListenSh
             >
               <Ionicons name={listener.listening ? 'stop' : 'mic'} size={20} color="#FFFFFF" />
               <Text style={styles.buttonText}>
-                {listener.listening ? 'Stop' : hasResult ? 'Try again' : 'Start'}
+                {listener.listening
+                  ? t('Stop', 'روکیں')
+                  : hasResult
+                    ? t('Try again', 'دوبارہ')
+                    : t('Start', 'شروع کریں')}
               </Text>
             </TouchableOpacity>
             {hasResult ? (
@@ -118,7 +130,7 @@ export default function ListenSheet({ clipUri, link, onClose, onDone }: ListenSh
                 style={[styles.button, { backgroundColor: theme.success }]}
               >
                 <Ionicons name="checkmark" size={20} color="#FFFFFF" />
-                <Text style={styles.buttonText}>Use this</Text>
+                <Text style={styles.buttonText}>{t('Use this', 'استعمال کریں')}</Text>
               </TouchableOpacity>
             ) : null}
           </View>
@@ -130,7 +142,10 @@ export default function ListenSheet({ clipUri, link, onClose, onDone }: ListenSh
               style={styles.offline}
             >
               <Text style={{ color: theme.primary, fontWeight: '600' }}>
-                Download this language for offline use
+                {t(
+                  'Download this language for offline use',
+                  'انٹرنیٹ کے بغیر استعمال کے لیے یہ زبان ڈاؤن لوڈ کریں'
+                )}
               </Text>
             </TouchableOpacity>
           ) : null}

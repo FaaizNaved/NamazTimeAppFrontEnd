@@ -3,6 +3,7 @@ import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
 import { BorderRadius, Colors, Spacing } from '@/constants/theme';
+import { useTranslate } from '@/contexts/language-context';
 import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
 import { formatTime, toTimeString } from '@/utils/dua-format';
 
@@ -12,6 +13,7 @@ interface ReminderTimesProps {
 }
 
 export function ReminderTimes({ times, onChange }: ReminderTimesProps) {
+  const t = useTranslate();
   const scheme = useAppColorScheme();
   const theme = Colors[scheme];
   const [iosTime, setIosTime] = useState<Date | null>(null);
@@ -40,7 +42,10 @@ export function ReminderTimes({ times, onChange }: ReminderTimesProps) {
             key={time}
             onPress={() => onChange(times.filter((item) => item !== time))}
             accessibilityRole="button"
-            accessibilityLabel={`Remove ${formatTime(time)} reminder`}
+            accessibilityLabel={t(
+              `Remove ${formatTime(time)} reminder`,
+              `${formatTime(time)} کی یاد دہانی ہٹائیں`
+            )}
             style={[styles.chip, { backgroundColor: theme.primary + '15', borderColor: theme.primary }]}
           >
             <Text style={[styles.chipText, { color: theme.primary }]}>{formatTime(time)}</Text>
@@ -53,7 +58,9 @@ export function ReminderTimes({ times, onChange }: ReminderTimesProps) {
           style={[styles.chip, { borderColor: theme.border, backgroundColor: theme.card }]}
         >
           <Ionicons name="alarm-outline" size={18} color={theme.text} />
-          <Text style={[styles.chipText, { color: theme.text }]}>Add time</Text>
+          <Text style={[styles.chipText, { color: theme.text }]}>
+            {t('Add time', 'وقت شامل کریں')}
+          </Text>
         </TouchableOpacity>
       </View>
 
@@ -75,14 +82,14 @@ export function ReminderTimes({ times, onChange }: ReminderTimesProps) {
               style={[styles.chip, { backgroundColor: theme.primary, borderColor: theme.primary }]}
             >
               <Text style={[styles.chipText, { color: '#FFFFFF' }]}>
-                Add {formatTime(toTimeString(iosTime))}
+                {t('Add', 'شامل کریں')} {formatTime(toTimeString(iosTime))}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => setIosTime(null)}
               style={[styles.chip, { borderColor: theme.border }]}
             >
-              <Text style={[styles.chipText, { color: theme.text }]}>Cancel</Text>
+              <Text style={[styles.chipText, { color: theme.text }]}>{t('Cancel', 'منسوخ')}</Text>
             </TouchableOpacity>
           </View>
         </View>

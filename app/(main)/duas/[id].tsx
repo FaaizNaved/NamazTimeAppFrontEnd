@@ -1,64 +1,107 @@
 import React, { useCallback, useState } from 'react';
 import {
   Alert,
-  Image,
-  Linking,
-  ScrollView,
+  FlatList,
+  I18nManager,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   Vibration,
   View,
 } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenHeader } from '@/components/common/screen-header';
-import { isAudioFile, MediaPlayer } from '@/components/dua/media-player';
+import { DuaPage } from '@/components/dua/dua-page';
+import { PrayerChips } from '@/components/dua/prayer-chips';
+import { isPrayerKey, PrayerKey } from '@/constants/prayers';
 import { BorderRadius, Colors, Shadows, Spacing } from '@/constants/theme';
+import { useTranslate } from '@/contexts/language-context';
 import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
 import { duaReminders } from '@/services/dua-reminders';
-import { countToday, Dua, duaStorage, duaTitle, mediaUri } from '@/services/dua-storage';
-import { formatTime, linkSource } from '@/utils/dua-format';
+import { countToday, Dua, duaStorage, duaTitle } from '@/services/dua-storage';
 
+/** Swipe left or right to move between duas; only one namaz's duas when `prayer` is given. */
 export default function DuaScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const params = useLocalSearchParams<{ id: string; prayer?: string }>();
+  const prayer = isPrayerKey(params.prayer) ? params.prayer : null;
   const router = useRouter();
   const theme = Colors[useAppColorScheme()];
-  const [dua, setDua] = useState<Dua | null>(null);
-  const [imageRatio, setImageRatio] = useState(1);
+  const t = useTranslate();
+  const { width } = useWindowDimensions();
+  const [duas, setDuas] = useState<Dua[]>(() => duaStorage.list(prayer));
+  const [currentId, setCurrentId] = useState(params.id);
+  // Must not change later: a new value would make the list jump while swiping.
+  const [firstIndex] = useState(() =>
+    Math.max(
+      0,
+      duas.findIndex((item) => item.id === params.id)
+    )
+  );
+  const [chosenPrayer, setChosenPrayer] = useState<PrayerKey | null>(prayer);
 
   useFocusEffect(
     useCallback(() => {
-      setDua(duaStorage.get(id));
-    }, [id])
+      setDuas(duaStorage.list(prayer));
+    }, [prayer])
   );
 
+  // The counter must always belong to the dua on screen, so follow the scroll itself.
+  const handleScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
+    const offset = I18nManager.isRTL
+      ? contentSize.width - contentOffset.x - layoutMeasurement.width
+      : contentOffset.x;
+    const visible = duas[Math.round(offset / width)];
+    if (visible && visible.id !== currentId) setCurrentId(visible.id);
+  };
+
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(main)/duas'));
+
+  const index = duas.findIndex((item) => item.id === currentId);
+  const dua = duas[index];
 
   if (!dua) {
     return (
       <View style={[styles.screen, { backgroundColor: theme.background }]}>
-        <ScreenHeader title="Dua" left={{ icon: 'arrow-back', label: 'Back', onPress: goBack }} />
+        <ScreenHeader title={t('Dua', 'دعا')} left={{ icon: 'arrow-back', label: t('Back', 'واپس'), onPress: goBack }} />
         <Text style={[styles.missing, { color: theme.textSecondary }]}>
-          This dua is no longer saved.
+          {t('This dua is no longer in this list.', 'یہ دعا اب اس فہرست میں نہیں ہے۔')}
         </Text>
       </View>
     );
   }
 
-  const count = countToday(dua);
+  // A dua read after several namaz is counted separately for each of them.
+  const slot =
+    chosenPrayer && dua.prayers.includes(chosenPrayer)
+      ? chosenPrayer
+      : (dua.prayers.find((key) => countToday(dua, key) < dua.target) ?? dua.prayers[0] ?? null);
+  const count = countToday(dua, slot);
   const done = count >= dua.target;
 
   const changeCount = (next: number) => {
-    setDua(duaStorage.setCount(dua.id, next));
+    // Stay on this namaz when its count completes, instead of jumping to the next one.
+    if (slot) setChosenPrayer(slot);
+    duaStorage.setCount(dua.id, slot, next);
+    setDuas(duaStorage.list(prayer));
     if (next === dua.target) Vibration.vibrate(200);
   };
 
   const confirmDelete = () => {
-    Alert.alert('Delete dua', 'This removes the dua, its files and its reminders.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(
+      t('Delete dua', 'دعا حذف کریں'),
+      t(
+        'This removes the dua, its files and its reminders.',
+        'دعا، اس کی فائلیں اور یاد دہانی سب حذف ہو جائیں گی۔'
+      ),
+      [
+      { text: t('Cancel', 'منسوخ'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: t('Delete', 'حذف کریں'),
         style: 'destructive',
         onPress: async () => {
           duaStorage.remove(dua.id);
@@ -72,107 +115,82 @@ export default function DuaScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       <ScreenHeader
-        title={duaTitle(dua)}
-        left={{ icon: 'arrow-back', label: 'Back', onPress: goBack }}
+        title={duaTitle(dua, t)}
+        left={{ icon: 'arrow-back', label: t('Back', 'واپس'), onPress: goBack }}
         right={{
           icon: 'create-outline',
-          label: 'Edit dua',
+          label: t('Edit dua', 'دعا میں ترمیم'),
           onPress: () => router.push({ pathname: '/(main)/duas/edit', params: { id: dua.id } }),
         }}
       />
 
-      <ScrollView contentContainerStyle={styles.content}>
-        {dua.image ? (
-          <Image
-            source={{ uri: mediaUri(dua.image) }}
-            style={[styles.image, { aspectRatio: imageRatio }]}
-            resizeMode="contain"
-            onLoad={({ nativeEvent: { source } }) => {
-              if (source?.width && source.height) setImageRatio(source.width / source.height);
-            }}
+      {duas.length > 1 ? (
+        <Text style={[styles.position, { color: theme.textSecondary }]}>
+          {index + 1} / {duas.length} · {t('Swipe for next', 'اگلی کے لیے سوائپ کریں')}
+        </Text>
+      ) : null}
+
+      <FlatList
+        style={styles.pages}
+        data={duas}
+        extraData={currentId}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        initialScrollIndex={firstIndex}
+        getItemLayout={(_data, i) => ({ length: width, offset: width * i, index: i })}
+        initialNumToRender={1}
+        windowSize={3}
+        keyExtractor={(item) => item.id}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
+        renderItem={({ item }) => (
+          <DuaPage
+            dua={item}
+            width={width}
+            active={item.id === currentId}
+            onDelete={confirmDelete}
           />
-        ) : null}
+        )}
+      />
 
-        {dua.text ? (
-          <Text selectable style={[styles.text, { color: theme.text }]}>
-            {dua.text}
-          </Text>
+      <View style={[styles.bottom, { backgroundColor: theme.card, borderColor: theme.border }]}>
+        {dua.prayers.length > 1 && slot ? (
+          <PrayerChips prayers={dua.prayers} selected={[slot]} onPress={setChosenPrayer} />
         ) : null}
-        {dua.notes ? (
-          <Text selectable style={[styles.notes, { color: theme.textSecondary }]}>
-            {dua.notes}
-          </Text>
-        ) : null}
-
-        {dua.clip ? (
-          <MediaPlayer uri={mediaUri(dua.clip)} audioOnly={isAudioFile(dua.clip)} />
-        ) : null}
-        {dua.recording ? (
-          <View>
-            <Text style={[styles.label, { color: theme.textSecondary }]}>RECORDING</Text>
-            <MediaPlayer uri={mediaUri(dua.recording)} audioOnly />
-          </View>
-        ) : null}
-
-        {dua.link ? (
+        <View style={styles.counter}>
           <TouchableOpacity
-            onPress={() =>
-              Linking.openURL(dua.link).catch(() =>
-                Alert.alert('Could not open the link', dua.link)
-              )
-            }
-            accessibilityRole="link"
-            style={styles.row}
+            onPress={() => changeCount(count + 1)}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel={t(
+              `Count one more. ${count} of ${dua.target} read today`,
+              `ایک اور گنیں۔ آج ${dua.target} میں سے ${count} بار پڑھی`
+            )}
+            style={[
+              styles.countButton,
+              { backgroundColor: done ? theme.success : theme.primary, ...Shadows.md },
+            ]}
           >
-            <Ionicons name="open-outline" size={20} color={theme.primary} />
-            <Text style={[styles.rowText, { color: theme.primary }]}>
-              Open on {linkSource(dua.link)}
+            <Text style={styles.countText}>
+              {count} / {dua.target}
+            </Text>
+            <Text style={styles.countHint}>
+              {done
+                ? t('Done', 'مکمل')
+                : t('Tap each time you read it', 'ہر بار پڑھنے پر دبائیں')}
             </Text>
           </TouchableOpacity>
-        ) : null}
-
-        <View style={styles.row}>
-          <Ionicons name="alarm-outline" size={20} color={theme.textSecondary} />
-          <Text style={[styles.rowText, { color: theme.textSecondary }]}>
-            {dua.times.length > 0
-              ? `Every day at ${dua.times.map(formatTime).join(', ')}`
-              : 'No reminder set'}
-          </Text>
+          <TouchableOpacity
+            onPress={() => changeCount(count - 1)}
+            disabled={count === 0}
+            accessibilityRole="button"
+            accessibilityLabel={t('Undo one', 'ایک کم کریں')}
+            style={[styles.undo, { borderColor: theme.border, opacity: count === 0 ? 0.4 : 1 }]}
+          >
+            <Ionicons name="arrow-undo" size={22} color={theme.text} />
+          </TouchableOpacity>
         </View>
-
-        <TouchableOpacity onPress={confirmDelete} accessibilityRole="button" style={styles.row}>
-          <Ionicons name="trash-outline" size={20} color={theme.error} />
-          <Text style={[styles.rowText, { color: theme.error }]}>Delete dua</Text>
-        </TouchableOpacity>
-      </ScrollView>
-
-      <View style={[styles.counter, { backgroundColor: theme.card, borderColor: theme.border }]}>
-        <TouchableOpacity
-          onPress={() => changeCount(count + 1)}
-          activeOpacity={0.8}
-          accessibilityRole="button"
-          accessibilityLabel={`Count one more. ${count} of ${dua.target} read today`}
-          style={[
-            styles.countButton,
-            { backgroundColor: done ? theme.success : theme.primary, ...Shadows.md },
-          ]}
-        >
-          <Text style={styles.countText}>
-            {count} / {dua.target}
-          </Text>
-          <Text style={styles.countHint}>
-            {done ? 'Done for today' : 'Tap each time you read it'}
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          onPress={() => changeCount(count - 1)}
-          disabled={count === 0}
-          accessibilityRole="button"
-          accessibilityLabel="Undo one"
-          style={[styles.undo, { borderColor: theme.border, opacity: count === 0 ? 0.4 : 1 }]}
-        >
-          <Ionicons name="arrow-undo" size={22} color={theme.text} />
-        </TouchableOpacity>
       </View>
     </View>
   );
@@ -181,21 +199,15 @@ export default function DuaScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   missing: { textAlign: 'center', marginTop: Spacing.xxxl, fontSize: 16 },
-  content: { padding: Spacing.lg, paddingBottom: Spacing.xxl },
-  image: { width: '100%', borderRadius: BorderRadius.md },
-  text: { fontSize: 26, lineHeight: 46, textAlign: 'center', marginVertical: Spacing.lg },
-  notes: { fontSize: 16, lineHeight: 24, textAlign: 'center', marginBottom: Spacing.lg },
-  label: { fontSize: 12, fontWeight: '700', letterSpacing: 1, marginTop: Spacing.lg },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, minHeight: 48 },
-  rowText: { flex: 1, fontSize: 15, fontWeight: '500' },
-  counter: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  position: { textAlign: 'center', fontSize: 13, fontWeight: '600', paddingTop: Spacing.md },
+  pages: { flex: 1 },
+  bottom: {
     gap: Spacing.md,
     padding: Spacing.lg,
     paddingBottom: Spacing.xxl,
     borderTopWidth: 1,
   },
+  counter: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   countButton: {
     flex: 1,
     alignItems: 'center',
@@ -203,7 +215,8 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.lg,
   },
   countText: { color: '#FFFFFF', fontSize: 28, fontWeight: '700' },
-  countHint: { color: '#FFFFFF', fontSize: 13, marginTop: 2 },
+  countHint: {
+    textAlign: 'center', color: '#FFFFFF', fontSize: 13, marginTop: 2 },
   undo: {
     width: 52,
     height: 52,

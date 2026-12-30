@@ -11,22 +11,36 @@ import { useRouter, usePathname } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useDrawer } from './drawer-context';
 import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
+import { useTranslate } from '@/contexts/language-context';
 import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { appVersion } from '@/utils/runtime';
 
 interface MenuItem {
-  label: string;
+  label: [english: string, urdu: string];
   icon: keyof typeof Ionicons.glyphMap;
-  route: '/(main)/home' | '/(main)/duas' | '/(main)/settings';
+  route:
+    | '/(main)/home'
+    | '/(main)/duas'
+    | '/(main)/library'
+    | '/(main)/settings'
+    | '/(main)/about';
 }
 
 const MENU_ITEMS: MenuItem[] = [
-  { label: 'Home', icon: 'home', route: '/(main)/home' },
-  { label: 'My Duas', icon: 'heart', route: '/(main)/duas' },
-  { label: 'Settings', icon: 'settings', route: '/(main)/settings' },
+  { label: ['Home', 'ہوم'], icon: 'home', route: '/(main)/home' },
+  { label: ['My Duas', 'میری دعائیں'], icon: 'heart', route: '/(main)/duas' },
+  { label: ['Surah & Dua', 'سورتیں اور دعائیں'], icon: 'book', route: '/(main)/library' },
+  { label: ['Settings', 'ترتیبات'], icon: 'settings', route: '/(main)/settings' },
+  {
+    label: ['About Us', 'ہمارے بارے میں'],
+    icon: 'information-circle',
+    route: '/(main)/about',
+  },
 ];
 
 export function AppDrawer({ children }: { children: React.ReactNode }) {
   const { isOpen, closeDrawer } = useDrawer();
+  const t = useTranslate();
   const router = useRouter();
   const pathname = usePathname();
   const colorScheme = useAppColorScheme();
@@ -76,9 +90,11 @@ export function AppDrawer({ children }: { children: React.ReactNode }) {
               >
                 <MaterialCommunityIcons name="mosque" size={40} color={theme.primary} />
               </View>
-              <Text style={[styles.drawerTitle, { color: theme.primary }]}>Namaz Time</Text>
+              <Text style={[styles.drawerTitle, { color: theme.primary }]}>
+                {t('Namaz Time', 'نماز ٹائم')}
+              </Text>
               <Text style={[styles.drawerSubtitle, { color: theme.textSecondary }]}>
-                Prayer Companion
+                {t('Prayer Companion', 'نماز کا ساتھی')}
               </Text>
             </View>
 
@@ -95,14 +111,14 @@ export function AppDrawer({ children }: { children: React.ReactNode }) {
                   >
                     <Ionicons name={item.icon} size={22} color={theme.primary} />
                   </View>
-                  <Text style={[styles.menuLabel, { color: theme.text }]}>{item.label}</Text>
+                  <Text style={[styles.menuLabel, { color: theme.text }]}>{t(...item.label)}</Text>
                   <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
                 </TouchableOpacity>
               ))}
             </View>
 
             <View style={styles.drawerFooter}>
-              <Text style={[styles.footerText, { color: theme.textMuted }]}>v1.0.0</Text>
+              <Text style={[styles.footerText, { color: theme.textMuted }]}>v{appVersion}</Text>
             </View>
           </View>
         </View>
@@ -154,12 +170,10 @@ const styles = StyleSheet.create({
   drawerTitle: {
     fontSize: 22,
     fontWeight: '700',
-    letterSpacing: 0.5,
   },
   drawerSubtitle: {
     fontSize: 13,
     marginTop: 4,
-    letterSpacing: 0.3,
   },
   menuContainer: {
     flex: 1,

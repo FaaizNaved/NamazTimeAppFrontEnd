@@ -11,6 +11,7 @@ import {
 import { useRouter } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
+import { useTranslate } from '@/contexts/language-context';
 import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
 import { DropdownPicker } from '@/components/common/dropdown-picker';
 import { locationApi } from '@/api/location-api';
@@ -18,6 +19,7 @@ import { storageService } from '@/services/storage-service';
 
 export default function LocationSetupScreen() {
   const router = useRouter();
+  const t = useTranslate();
   const colorScheme = useAppColorScheme();
   const theme = Colors[colorScheme];
 
@@ -37,6 +39,8 @@ export default function LocationSetupScreen() {
   // Load countries on mount
   useEffect(() => {
     loadCountries();
+    // Only when the choice changes, not when the language does.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Load states when country changes
@@ -46,6 +50,8 @@ export default function LocationSetupScreen() {
       setSelectedState('');
       setSelectedCity('');
     }
+    // Only when the choice changes, not when the language does.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCountry]);
 
   // Load cities when state changes
@@ -54,6 +60,8 @@ export default function LocationSetupScreen() {
       loadCities();
       setSelectedCity('');
     }
+    // Only when the choice changes, not when the language does.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedState]);
 
   const loadCountries = async () => {
@@ -62,7 +70,10 @@ export default function LocationSetupScreen() {
       const data = await locationApi.getCountries();
       setCountries(data);
     } catch {
-      Alert.alert('Error', 'Failed to load countries. Please check your connection.');
+      Alert.alert(t('Error', 'خرابی'), t(
+          'Failed to load countries. Please check your connection.',
+          'ممالک لوڈ نہیں ہو سکے۔ اپنا انٹرنیٹ چیک کریں۔'
+        ));
     } finally {
       setLoadingCountries(false);
     }
@@ -74,7 +85,7 @@ export default function LocationSetupScreen() {
       const data = await locationApi.getStates();
       setStates(data);
     } catch {
-      Alert.alert('Error', 'Failed to load states.');
+      Alert.alert(t('Error', 'خرابی'), t('Failed to load states.', 'صوبے لوڈ نہیں ہو سکے۔'));
     } finally {
       setLoadingStates(false);
     }
@@ -86,7 +97,7 @@ export default function LocationSetupScreen() {
       const data = await locationApi.getCities();
       setCities(data);
     } catch {
-      Alert.alert('Error', 'Failed to load cities.');
+      Alert.alert(t('Error', 'خرابی'), t('Failed to load cities.', 'شہر لوڈ نہیں ہو سکے۔'));
     } finally {
       setLoadingCities(false);
     }
@@ -94,7 +105,10 @@ export default function LocationSetupScreen() {
 
   const handleContinue = async () => {
     if (!selectedCountry || !selectedState || !selectedCity) {
-      Alert.alert('Incomplete', 'Please select your country, state, and city.');
+      Alert.alert(
+        t('Incomplete', 'نامکمل'),
+        t('Please select your country, state, and city.', 'اپنا ملک، صوبہ اور شہر چنیں۔')
+      );
       return;
     }
 
@@ -113,7 +127,7 @@ export default function LocationSetupScreen() {
       });
       router.replace('/(main)/home');
     } catch {
-      Alert.alert('Error', 'Failed to save location.');
+      Alert.alert(t('Error', 'خرابی'), t('Failed to save location.', 'مقام محفوظ نہیں ہو سکا۔'));
     } finally {
       setSaving(false);
     }
@@ -144,18 +158,21 @@ export default function LocationSetupScreen() {
             <MaterialCommunityIcons name="mosque" size={56} color={theme.primary} />
           </View>
           <Text style={[styles.welcomeTitle, { color: theme.text }]}>
-            Assalamu Alaikum
+            {t('Assalamu Alaikum', 'السلام علیکم')}
           </Text>
           <Text style={[styles.welcomeSubtitle, { color: theme.textSecondary }]}>
-            Select your location to get accurate prayer times
+            {t(
+              'Select your location to get accurate prayer times.',
+              'نماز کے درست اوقات کے لیے اپنا مقام چنیں۔'
+            )}
           </Text>
         </View>
 
         {/* Dropdowns */}
         <View style={styles.formSection}>
           <DropdownPicker
-            label="Country"
-            placeholder="Select your country"
+            label={t('Country', 'ملک')}
+            placeholder={t('Select your country', 'اپنا ملک چنیں')}
             items={countries}
             selectedValue={selectedCountry}
             onSelect={setSelectedCountry}
@@ -163,8 +180,8 @@ export default function LocationSetupScreen() {
           />
 
           <DropdownPicker
-            label="State"
-            placeholder="Select your state"
+            label={t('State', 'صوبہ')}
+            placeholder={t('Select your state', 'اپنا صوبہ چنیں')}
             items={states}
             selectedValue={selectedState}
             onSelect={setSelectedState}
@@ -173,8 +190,8 @@ export default function LocationSetupScreen() {
           />
 
           <DropdownPicker
-            label="City"
-            placeholder="Select your city"
+            label={t('City', 'شہر')}
+            placeholder={t('Select your city', 'اپنا شہر چنیں')}
             items={cities}
             selectedValue={selectedCity}
             onSelect={setSelectedCity}
@@ -211,7 +228,7 @@ export default function LocationSetupScreen() {
                   { color: isComplete ? '#FFFFFF' : theme.textMuted },
                 ]}
               >
-                Continue
+                {t('Continue', 'آگے بڑھیں')}
               </Text>
               <Ionicons
                 name="arrow-forward"
@@ -258,7 +275,6 @@ const styles = StyleSheet.create({
   welcomeTitle: {
     fontSize: 28,
     fontWeight: '700',
-    letterSpacing: 0.5,
     marginBottom: Spacing.sm,
   },
   welcomeSubtitle: {
@@ -282,7 +298,6 @@ const styles = StyleSheet.create({
   continueText: {
     fontSize: 17,
     fontWeight: '700',
-    letterSpacing: 0.5,
   },
   decorativeRow: {
     flexDirection: 'row',

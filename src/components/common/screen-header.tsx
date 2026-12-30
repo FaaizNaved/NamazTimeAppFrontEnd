@@ -37,7 +37,7 @@ export function ScreenHeader({ title, left, right }: ScreenHeaderProps) {
   return (
     <View style={[styles.header, { backgroundColor: theme.primary, ...Shadows.lg }]}>
       {renderAction(left)}
-      <Text style={styles.title} numberOfLines={1}>
+      <Text style={styles.title} numberOfLines={2}>
         {title}
       </Text>
       {renderAction(right)}
@@ -58,10 +58,10 @@ const styles = StyleSheet.create({
   action: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   title: {
     flex: 1,
-    fontSize: 22,
+    fontSize: 20,
+    lineHeight: 28,
     fontWeight: '700',
     color: '#FFFFFF',
     textAlign: 'center',
-    letterSpacing: 0.5,
   },
 });
