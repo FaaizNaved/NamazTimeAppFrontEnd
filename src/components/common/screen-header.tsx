@@ -3,9 +3,10 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useDrawer } from '@/components/common/drawer-context';
-import { BorderRadius, Colors, Shadows, Spacing } from '@/constants/theme';
+import { BorderRadius, Shadows, Spacing, NotMirrored } from '@/constants/theme';
 import { useTranslate } from '@/contexts/language-context';
-import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { useAppTheme } from '@/contexts/theme-context';
+import { useAppColors } from '@/hooks/use-app-colors';
 
 interface HeaderAction {
   icon: keyof typeof Ionicons.glyphMap;
@@ -18,15 +19,16 @@ interface ScreenHeaderProps {
   subtitle?: string;
   /** Unset: the back arrow. */
   left?: HeaderAction;
-  /** Unset: the menu, or nothing on a form (`left` set), where leaving by mistake loses what was typed. */
   right?: HeaderAction;
 }
 
+/** The menu is always in the corner the user chose, except on a form (`left` is a close button), where leaving by mistake loses what was typed. */
 export function ScreenHeader({ title, subtitle, left, right }: ScreenHeaderProps) {
-  const theme = Colors[useAppColorScheme()];
+  const theme = useAppColors();
   const t = useTranslate();
   const router = useRouter();
   const { toggleDrawer } = useDrawer();
+  const { menuSide } = useAppTheme();
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(main)/home'));
 
@@ -42,8 +44,11 @@ export function ScreenHeader({ title, subtitle, left, right }: ScreenHeaderProps
     </TouchableOpacity>
   );
 
+  const menu = left?.icon === 'close' ? null : renderAction({ icon: 'menu', label: t('Menu', 'مینو'), onPress: toggleDrawer });
+
   return (
     <View style={[styles.header, { backgroundColor: theme.primary, ...Shadows.lg }]}>
+      {menuSide === 'left' && menu}
       {renderAction(left ?? { icon: 'arrow-back', label: t('Back', 'واپس'), onPress: goBack })}
       <View style={styles.center}>
         <Text style={styles.title} numberOfLines={2}>
@@ -51,17 +56,15 @@ export function ScreenHeader({ title, subtitle, left, right }: ScreenHeaderProps
         </Text>
         {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
       </View>
-      {left && !right ? (
-        <View style={styles.action} />
-      ) : (
-        renderAction(right ?? { icon: 'menu', label: t('Menu', 'مینو'), onPress: toggleDrawer })
-      )}
+      {right ? renderAction(right) : <View style={menuSide === 'right' && menu ? null : styles.action} />}
+      {menuSide === 'right' && menu}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   header: {
+    ...NotMirrored,
     flexDirection: 'row',
     alignItems: 'center',
     paddingTop: 54,

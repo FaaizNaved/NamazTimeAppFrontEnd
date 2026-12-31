@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius } from '@/constants/theme';
+import { Spacing, BorderRadius } from '@/constants/theme';
 import { useTranslate } from '@/contexts/language-context';
-import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { useAppColors } from '@/hooks/use-app-colors';
 import { ScreenHeader } from '@/components/common/screen-header';
 import { useJournal } from '@/services/journal';
 import { getParaStarts, PARA_NAMES, searchSurahs } from '@/services/quran';
@@ -12,7 +12,7 @@ import { getParaStarts, PARA_NAMES, searchSurahs } from '@/services/quran';
 type Tab = 'para' | 'surah';
 
 export default function QuranScreen() {
-  const theme = Colors[useAppColorScheme()];
+  const theme = useAppColors();
   const t = useTranslate();
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('para');

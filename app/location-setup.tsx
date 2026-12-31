@@ -12,9 +12,9 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
+import { Spacing, BorderRadius, Shadows } from '@/constants/theme';
 import { useTranslate } from '@/contexts/language-context';
-import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { useAppColors } from '@/hooks/use-app-colors';
 import { DropdownPicker } from '@/components/common/dropdown-picker';
 import {
   buildLocation,
@@ -27,8 +27,7 @@ import { storageService } from '@/services/storage-service';
 export default function LocationSetupScreen() {
   const router = useRouter();
   const t = useTranslate();
-  const colorScheme = useAppColorScheme();
-  const theme = Colors[colorScheme];
+  const theme = useAppColors();
 
   const [selectedCountry, setSelectedCountry] = useState('');
   const [selectedState, setSelectedState] = useState('');

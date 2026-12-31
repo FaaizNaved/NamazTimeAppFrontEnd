@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, Vibration, View } from 'react-native';
-import { Colors, Spacing, BorderRadius } from '@/constants/theme';
+import { Spacing, BorderRadius } from '@/constants/theme';
 import { useTranslate } from '@/contexts/language-context';
-import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { useAppColors } from '@/hooks/use-app-colors';
 import { ScreenHeader } from '@/components/common/screen-header';
 import { updateJournal, useJournal } from '@/services/journal';
 import { dateKeyOf } from '@/services/prayer-times';
@@ -46,7 +46,7 @@ const SETS: { name: [english: string, urdu: string]; steps: Dhikr[] }[] = [
 ];
 
 export default function TasbihScreen() {
-  const theme = Colors[useAppColorScheme()];
+  const theme = useAppColors();
   const t = useTranslate();
   const { tasbih } = useJournal();
   const [set, setSet] = useState(SETS[0]);

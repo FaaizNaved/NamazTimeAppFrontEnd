@@ -3,9 +3,9 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { PRAYER_KEYS, prayerLabel } from '@/constants/prayers';
-import { Colors, Spacing, BorderRadius } from '@/constants/theme';
+import { Spacing, BorderRadius } from '@/constants/theme';
 import { useLanguage, useTranslate } from '@/contexts/language-context';
-import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { useAppColors } from '@/hooks/use-app-colors';
 import { ScreenHeader } from '@/components/common/screen-header';
 import { countStreak, QAZA_KEYS, QazaKey, updateJournal, useJournal } from '@/services/journal';
 import { setPrayed } from '@/services/notification-service';
@@ -16,7 +16,7 @@ const WEEKDAYS = [['Sun', 'اتوار'], ['Mon', 'پیر'], ['Tue', 'منگل'],
 const DAYS_SHOWN = 7;
 
 export default function TrackerScreen() {
-  const theme = Colors[useAppColorScheme()];
+  const theme = useAppColors();
   const t = useTranslate();
   const { language } = useLanguage();
   const journal = useJournal();

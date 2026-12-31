@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
-import { BorderRadius, Colors, Spacing } from '@/constants/theme';
+import { BorderRadius, Spacing } from '@/constants/theme';
 import { useTranslate } from '@/contexts/language-context';
 import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { useAppColors } from '@/hooks/use-app-colors';
 import { formatTime, toTimeString } from '@/utils/dua-format';
 
 interface ReminderTimesProps {
@@ -15,7 +16,7 @@ interface ReminderTimesProps {
 export function ReminderTimes({ times, onChange }: ReminderTimesProps) {
   const t = useTranslate();
   const scheme = useAppColorScheme();
-  const theme = Colors[scheme];
+  const theme = useAppColors();
   const [iosTime, setIosTime] = useState<Date | null>(null);
 
   const add = (date: Date) => onChange([...new Set([...times, toTimeString(date)])].sort());

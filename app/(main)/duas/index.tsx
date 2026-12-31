@@ -1,20 +1,22 @@
 import React, { useCallback, useState } from 'react';
 import { FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { PrayerChips } from '@/components/dua/prayer-chips';
 import { isPrayerKey, PrayerKey } from '@/constants/prayers';
 import { ScreenHeader } from '@/components/common/screen-header';
-import { BorderRadius, Colors, Shadows, Spacing } from '@/constants/theme';
+import { BorderRadius, Shadows, Spacing } from '@/constants/theme';
 import { useTranslate } from '@/contexts/language-context';
-import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { useAppColors } from '@/hooks/use-app-colors';
+import { keepReceived } from '@/services/dua-share';
 import { Dua, duaStorage, duaTitle, mediaUri, progressToday } from '@/services/dua-storage';
 import { formatTime } from '@/utils/dua-format';
 
 export default function DuasScreen() {
   const router = useRouter();
   const t = useTranslate();
-  const theme = Colors[useAppColorScheme()];
+  const theme = useAppColors();
   const params = useLocalSearchParams<{ prayer?: string }>();
   const [prayer, setPrayer] = useState<PrayerKey | null>(
     isPrayerKey(params.prayer) ? params.prayer : null
@@ -28,6 +30,12 @@ export default function DuasScreen() {
   );
 
   const addDua = () => router.push({ pathname: '/(main)/duas/edit', params: prayer ? { prayer } : {} });
+
+  /** For phones that do not offer this app when the file is tapped. */
+  const openFile = async () => {
+    const picked = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true });
+    if (!picked.canceled) keepReceived(picked.assets[0].uri);
+  };
 
   const renderDua = ({ item }: { item: Dua }) => {
     const { count, total } = progressToday(item, prayer);
@@ -99,6 +107,14 @@ export default function DuasScreen() {
             />
           </View>
         }
+        ListFooterComponent={
+          <TouchableOpacity onPress={openFile} accessibilityRole="button" style={styles.openFile}>
+            <Ionicons name="document-attach-outline" size={20} color={theme.primary} />
+            <Text style={[styles.openFileText, { color: theme.primary }]}>
+              {t('Open a dua file someone sent you', 'کسی کی بھیجی ہوئی دعا کی فائل کھولیں')}
+            </Text>
+          </TouchableOpacity>
+        }
         ListEmptyComponent={
           <View style={styles.empty}>
             <Ionicons name="heart-outline" size={56} color={theme.textMuted} />
@@ -154,6 +170,15 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.xs,
     borderRadius: BorderRadius.full,
   },
+  openFile: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+    minHeight: 48,
+    marginTop: Spacing.lg,
+  },
+  openFileText: { fontSize: 15, fontWeight: '600', flexShrink: 1 },
   empty: { alignItems: 'center', paddingTop: Spacing.xxxl, paddingHorizontal: Spacing.lg },
   emptyTitle: {
     textAlign: 'center', fontSize: 18, fontWeight: '700', marginTop: Spacing.lg },

@@ -4,9 +4,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { WebView } from 'react-native-webview';
 import { ScreenHeader } from '@/components/common/screen-header';
 import { isAudioFile, MediaPlayer } from '@/components/dua/media-player';
-import { BorderRadius, Colors, Spacing } from '@/constants/theme';
+import { BorderRadius, Spacing } from '@/constants/theme';
 import { useTranslate } from '@/contexts/language-context';
-import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { useAppColors } from '@/hooks/use-app-colors';
 import { LISTEN_LANGUAGES, ListenLanguage, useDuaListener } from '@/hooks/use-dua-listener';
 
 interface ListenSheetProps {
@@ -22,7 +22,7 @@ interface ListenSheetProps {
  * Playing it here matters: phones block the microphone for apps in the background.
  */
 export default function ListenSheet({ clipUri, link, onClose, onDone }: ListenSheetProps) {
-  const theme = Colors[useAppColorScheme()];
+  const theme = useAppColors();
   const t = useTranslate();
   const [language, setLanguage] = useState<ListenLanguage>('ar-SA');
   const listener = useDuaListener();

@@ -4,9 +4,9 @@ import { useFocusEffect } from 'expo-router';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import * as Speech from 'expo-speech';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius } from '@/constants/theme';
+import { Spacing, BorderRadius } from '@/constants/theme';
 import { useLanguage, useTranslate } from '@/contexts/language-context';
-import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { useAppColors } from '@/hooks/use-app-colors';
 import type { Dua } from '@/data/namaz';
 import { getTranslate } from '@/services/language';
 import { quranPlayer } from '@/services/quran-player';
@@ -70,7 +70,7 @@ export function useDuaVoice() {
 }
 
 export function DuaCard({ dua, onListen }: { dua: Dua; onListen: (dua: Dua, voice: Voice) => void }) {
-  const theme = Colors[useAppColorScheme()];
+  const theme = useAppColors();
   const t = useTranslate();
   const { language } = useLanguage();
   return (

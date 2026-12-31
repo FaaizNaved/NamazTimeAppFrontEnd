@@ -10,9 +10,9 @@ import {
   TextInput,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
+import { Spacing, BorderRadius, Shadows } from '@/constants/theme';
 import { useTranslate } from '@/contexts/language-context';
-import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { useAppColors } from '@/hooks/use-app-colors';
 
 /** Lists longer than this get a search box. */
 const SEARCH_FROM = 12;
@@ -40,8 +40,7 @@ export function DropdownPicker({
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const shown = items.filter((i) => i.toLowerCase().includes(query.trim().toLowerCase()));
-  const colorScheme = useAppColorScheme();
-  const theme = Colors[colorScheme];
+  const theme = useAppColors();
 
   const handleSelect = (value: string) => {
     onSelect(value);

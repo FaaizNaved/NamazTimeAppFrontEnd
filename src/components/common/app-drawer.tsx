@@ -11,19 +11,21 @@ import {
 import { useRouter, usePathname } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useDrawer } from './drawer-context';
-import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
+import { Spacing, BorderRadius, Shadows, NotMirrored } from '@/constants/theme';
 import { useTranslate } from '@/contexts/language-context';
-import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { useAppTheme } from '@/contexts/theme-context';
+import { useAppColors } from '@/hooks/use-app-colors';
 import { appVersion } from '@/utils/runtime';
 
 interface MenuItem {
   label: [english: string, urdu: string];
   icon: keyof typeof Ionicons.glyphMap;
-  route: `/(main)/${'home' | 'quran' | 'learn' | 'tracker' | 'tasbih' | 'duas' | 'library' | 'calendar' | 'qibla' | 'settings' | 'about'}`;
+  route: `/(main)/${'home' | 'voice' | 'quran' | 'learn' | 'tracker' | 'tasbih' | 'duas' | 'library' | 'calendar' | 'qibla' | 'settings' | 'about'}`;
 }
 
 const MENU_ITEMS: MenuItem[] = [
   { label: ['Home', 'ہوم'], icon: 'home', route: '/(main)/home' },
+  { label: ['Speak to open', 'بول کر کھولیں'], icon: 'mic', route: '/(main)/voice' },
   { label: ['Quran', 'قرآن'], icon: 'book', route: '/(main)/quran' },
   { label: ['Learn Namaz', 'نماز سیکھیں'], icon: 'school', route: '/(main)/learn' },
   { label: ['Namaz Tracker', 'نماز ٹریکر'], icon: 'checkmark-done', route: '/(main)/tracker' },
@@ -41,8 +43,8 @@ export function AppDrawer({ children }: { children: React.ReactNode }) {
   const t = useTranslate();
   const router = useRouter();
   const pathname = usePathname();
-  const colorScheme = useAppColorScheme();
-  const theme = Colors[colorScheme];
+  const theme = useAppColors();
+  const { menuSide } = useAppTheme();
 
   useEffect(() => {
     closeDrawer();
@@ -67,7 +69,7 @@ export function AppDrawer({ children }: { children: React.ReactNode }) {
         onRequestClose={closeDrawer}
         statusBarTranslucent
       >
-        <View style={styles.modalRoot}>
+        <View style={[styles.modalRoot, menuSide === 'left' && styles.fromLeft]}>
           <Pressable style={styles.overlay} onPress={closeDrawer} />
 
           <View style={[styles.drawer, { backgroundColor: theme.card, ...Shadows.lg }]}>
@@ -133,7 +135,9 @@ const styles = StyleSheet.create({
   modalRoot: {
     flex: 1,
     flexDirection: 'row',
+    ...NotMirrored,
   },
+  fromLeft: { flexDirection: 'row-reverse' },
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.45)',

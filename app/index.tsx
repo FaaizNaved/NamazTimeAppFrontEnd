@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Colors } from '@/constants/theme';
-import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+
+import { useAppColors } from '@/hooks/use-app-colors';
 import { storageService } from '@/services/storage-service';
 
 export default function AppIndex() {
   const router = useRouter();
-  const colorScheme = useAppColorScheme();
-  const theme = Colors[colorScheme];
+  const theme = useAppColors();
   const [checking, setChecking] = useState(true);
 
   useEffect(() => {

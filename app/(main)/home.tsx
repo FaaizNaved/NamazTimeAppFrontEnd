@@ -11,9 +11,10 @@ import {
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
-import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { Spacing, BorderRadius, Shadows, NotMirrored } from '@/constants/theme';
+import { useAppColors } from '@/hooks/use-app-colors';
 import { useLanguage, useTranslate } from '@/contexts/language-context';
+import { useAppTheme } from '@/contexts/theme-context';
 import { useDrawer } from '@/components/common/drawer-context';
 import { PrayerCard } from '@/components/prayer/prayer-card';
 import {
@@ -56,12 +57,12 @@ const PRAYERS: PrayerInfo[] = [
 
 export default function HomeScreen() {
   const { toggleDrawer } = useDrawer();
+  const { menuSide } = useAppTheme();
   const router = useRouter();
   const [duas, setDuas] = useState<Dua[]>([]);
   const { language } = useLanguage();
   const t = useTranslate();
-  const colorScheme = useAppColorScheme();
-  const theme = Colors[colorScheme];
+  const theme = useAppColors();
 
   const [location, setLocation] = useState<SavedLocation | null>(null);
   const [prefs, setPrefs] = useState<PrayerNotificationPrefs | null>(null);
@@ -175,11 +176,13 @@ export default function HomeScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       <View style={[styles.header, { backgroundColor: theme.primary, ...Shadows.lg }]}>
-        <View style={styles.headerTop}>
+        <View style={[styles.headerTop, menuSide === 'right' && styles.menuRight]}>
           <TouchableOpacity
             onPress={toggleDrawer}
             style={styles.hamburger}
             activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={t('Menu', 'مینو')}
           >
             <Ionicons name="menu" size={26} color="#FFFFFF" />
           </TouchableOpacity>
@@ -261,6 +264,23 @@ export default function HomeScreen() {
             ios_backgroundColor={theme.sliderTrack}
           />
         </View>
+
+        <TouchableOpacity
+          style={[styles.infoBanner, { backgroundColor: theme.card, borderColor: theme.primary }]}
+          onPress={() => router.push('/(main)/voice')}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+        >
+          <Ionicons name="mic" size={22} color={theme.primary} />
+          <View style={styles.adhan}>
+            <Text style={[styles.adhanTitle, { color: theme.text }]}>
+              {t('Speak to open', 'بول کر کھولیں')}
+            </Text>
+            <Text style={[styles.adhanText, { color: theme.textSecondary }]}>
+              {t('Say "Fajr ki dua kholo".', 'کہیں "فجر کی دعا کھولو"۔')}
+            </Text>
+          </View>
+        </TouchableOpacity>
 
         <View style={styles.shortcuts}>
           {SHORTCUTS.map((s) => (
@@ -358,8 +378,9 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: BorderRadius.xl,
     borderBottomRightRadius: BorderRadius.xl,
   },
-  headerTop: { flexDirection: 'row', alignItems: 'center' },
-  hamburger: { padding: Spacing.sm, marginLeft: -Spacing.sm },
+  headerTop: { flexDirection: 'row', alignItems: 'center', ...NotMirrored },
+  menuRight: { flexDirection: 'row-reverse' },
+  hamburger: { padding: Spacing.sm, marginHorizontal: -Spacing.sm },
   headerCenter: { flex: 1, alignItems: 'center' },
   headerTitle: {
     fontSize: 22,

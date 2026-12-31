@@ -3,9 +3,10 @@ import { View, Text, StyleSheet, Switch, TouchableOpacity } from 'react-native';
 import Slider from '@react-native-community/slider';
 import { Ionicons } from '@expo/vector-icons';
 import { PRAYER_NAMES, PrayerKey, prayerLabel } from '@/constants/prayers';
-import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
+import { Spacing, BorderRadius, Shadows } from '@/constants/theme';
 import { useTranslate } from '@/contexts/language-context';
 import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { useAppColors } from '@/hooks/use-app-colors';
 
 interface PrayerCardProps {
   prayer: PrayerKey;
@@ -43,7 +44,7 @@ export function PrayerCard({
 }: PrayerCardProps) {
   const t = useTranslate();
   const colorScheme = useAppColorScheme();
-  const theme = Colors[colorScheme];
+  const theme = useAppColors();
 
   const accentColor = isFajr ? theme.accent : theme.primary;
   const cardBg = isFajr ? (colorScheme === 'dark' ? '#2A2215' : '#FFF8EC') : theme.card;

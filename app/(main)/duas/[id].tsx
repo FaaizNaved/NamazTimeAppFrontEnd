@@ -18,18 +18,19 @@ import { ScreenHeader } from '@/components/common/screen-header';
 import { DuaPage } from '@/components/dua/dua-page';
 import { PrayerChips } from '@/components/dua/prayer-chips';
 import { isPrayerKey, PrayerKey } from '@/constants/prayers';
-import { BorderRadius, Colors, Shadows, Spacing } from '@/constants/theme';
+import { BorderRadius, Shadows, Spacing } from '@/constants/theme';
 import { useTranslate } from '@/contexts/language-context';
-import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { useAppColors } from '@/hooks/use-app-colors';
 import { duaReminders } from '@/services/dua-reminders';
+import { hasMedia, hasWords, shareDuaFile, shareDuaLink } from '@/services/dua-share';
 import { countToday, Dua, duaStorage, duaTitle } from '@/services/dua-storage';
 
 /** Swipe left or right to move between duas; only one namaz's duas when `prayer` is given. */
 export default function DuaScreen() {
-  const params = useLocalSearchParams<{ id: string; prayer?: string }>();
+  const params = useLocalSearchParams<{ id: string; prayer?: string; received?: string }>();
   const prayer = isPrayerKey(params.prayer) ? params.prayer : null;
   const router = useRouter();
-  const theme = Colors[useAppColorScheme()];
+  const theme = useAppColors();
   const t = useTranslate();
   const { width } = useWindowDimensions();
   const [duas, setDuas] = useState<Dua[]>(() => duaStorage.list(prayer));
@@ -91,6 +92,42 @@ export default function DuaScreen() {
     if (next === dua.target) Vibration.vibrate(200);
   };
 
+  const send = async (share: (dua: Dua) => Promise<unknown>) => {
+    try {
+      if ((await share(dua)) === false) {
+        Alert.alert(
+          t('Part of it was too big', 'کچھ حصہ بہت بڑا تھا'),
+          t('The video or a picture was left out.', 'ویڈیو یا کوئی تصویر شامل نہیں ہوئی۔')
+        );
+      }
+    } catch {
+      Alert.alert(t('Could not share this dua', 'یہ دعا شیئر نہیں ہو سکی'));
+    }
+  };
+
+  const shareDua = () => {
+    if (!hasMedia(dua)) {
+      void send(shareDuaLink);
+      return;
+    }
+    if (!hasWords(dua)) {
+      void send(shareDuaFile);
+      return;
+    }
+    Alert.alert(
+      t('Share dua', 'دعا شیئر کریں'),
+      t(
+        'A link carries only the words. A file also carries the pictures, video and sound.',
+        'لنک میں صرف الفاظ جاتے ہیں۔ فائل میں تصویریں، ویڈیو اور آواز بھی جاتی ہیں۔'
+      ),
+      [
+        { text: t('Cancel', 'منسوخ'), style: 'cancel' },
+        { text: t('Link', 'لنک'), onPress: () => void send(shareDuaLink) },
+        { text: t('File', 'فائل'), onPress: () => void send(shareDuaFile) },
+      ]
+    );
+  };
+
   const confirmDelete = () => {
     Alert.alert(
       t('Delete dua', 'دعا حذف کریں'),
@@ -123,6 +160,17 @@ export default function DuaScreen() {
           onPress: () => router.push({ pathname: '/(main)/duas/edit', params: { id: dua.id } }),
         }}
       />
+
+      {params.received && currentId === params.id ? (
+        <View style={[styles.received, { backgroundColor: theme.success + '22' }]}>
+          <Ionicons name="checkmark-circle" size={20} color={theme.success} />
+          <Text style={[styles.receivedText, { color: theme.text }]}>
+            {params.received === 'new'
+              ? t('Added to My Duas', 'میری دعاؤں میں شامل ہو گئی')
+              : t('Already in My Duas', 'پہلے سے میری دعاؤں میں ہے')}
+          </Text>
+        </View>
+      ) : null}
 
       {duas.length > 1 ? (
         <Text style={[styles.position, { color: theme.textSecondary }]}>
@@ -190,6 +238,14 @@ export default function DuaScreen() {
           >
             <Ionicons name="arrow-undo" size={22} color={theme.text} />
           </TouchableOpacity>
+          <TouchableOpacity
+            onPress={shareDua}
+            accessibilityRole="button"
+            accessibilityLabel={t('Share dua', 'دعا شیئر کریں')}
+            style={[styles.undo, { borderColor: theme.primary }]}
+          >
+            <Ionicons name="share-social-outline" size={22} color={theme.primary} />
+          </TouchableOpacity>
         </View>
       </View>
     </View>
@@ -200,6 +256,17 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   missing: { textAlign: 'center', marginTop: Spacing.xxxl, fontSize: 16 },
   position: { textAlign: 'center', fontSize: 13, fontWeight: '600', paddingTop: Spacing.md },
+  received: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+    margin: Spacing.lg,
+    marginBottom: 0,
+    padding: Spacing.md,
+    borderRadius: BorderRadius.md,
+  },
+  receivedText: { fontSize: 15, fontWeight: '600' },
   pages: { flex: 1 },
   bottom: {
     gap: Spacing.md,

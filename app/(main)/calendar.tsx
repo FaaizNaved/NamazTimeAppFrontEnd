@@ -2,9 +2,9 @@ import React, { useCallback, useState } from 'react';
 import { ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius } from '@/constants/theme';
+import { Spacing, BorderRadius } from '@/constants/theme';
 import { useLanguage, useTranslate } from '@/contexts/language-context';
-import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { useAppColors } from '@/hooks/use-app-colors';
 import { ScreenHeader } from '@/components/common/screen-header';
 import {
   dayFromNumber,
@@ -25,7 +25,7 @@ const COLUMNS: [english: string, urdu: string][] = [
 ];
 
 export default function CalendarScreen() {
-  const theme = Colors[useAppColorScheme()];
+  const theme = useAppColors();
   const t = useTranslate();
   const { language } = useLanguage();
   const shortDate = (day: number) =>

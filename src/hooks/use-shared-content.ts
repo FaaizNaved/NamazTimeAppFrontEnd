@@ -3,6 +3,7 @@ import { Alert, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { File } from 'expo-file-system';
 import { useShareIntent } from 'expo-share-intent';
+import { keepReceived } from '@/services/dua-share';
 import { getTranslate } from '@/services/language';
 import { keepShared, toFileUri, toSharedDua } from '@/services/shared-content';
 import { isExpoGo } from '@/utils/runtime';
@@ -25,6 +26,18 @@ export function useSharedContent() {
 
   useEffect(() => {
     if (!hasShareIntent && !error) return;
+    // Not shared but opened: a dua file, which +native-intent already took.
+    if (error?.includes('action.VIEW')) {
+      resetShareIntent();
+      return;
+    }
+    // A dua someone sent as a file, shared here instead of opened.
+    const other = shareIntent.files?.find((file) => !file.mimeType?.startsWith('image/'));
+    if (other) {
+      resetShareIntent();
+      keepReceived(toFileUri(other.path));
+      return;
+    }
     const images = (shareIntent.files ?? [])
       .filter((file) => file.mimeType?.startsWith('image/'))
       .map((file) => toFileUri(file.path))

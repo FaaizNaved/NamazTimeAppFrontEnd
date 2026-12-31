@@ -2,14 +2,14 @@ import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Shadows, Spacing } from '@/constants/theme';
+import { Shadows, Spacing } from '@/constants/theme';
 import { useTranslate } from '@/contexts/language-context';
-import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { useAppColors } from '@/hooks/use-app-colors';
 import { quranPlayer, usePlayer } from '@/services/quran-player';
 
 /** Stays at the bottom of every screen while a recitation is loaded. */
 export function PlayerBar() {
-  const theme = Colors[useAppColorScheme()];
+  const theme = useAppColors();
   const t = useTranslate();
   const { bottom } = useSafeAreaInsets();
   const { current, label, title, playing, loading, error } = usePlayer();

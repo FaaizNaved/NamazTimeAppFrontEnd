@@ -8,6 +8,9 @@ const KEYS = {
   SETTINGS: 'namaz_settings',
   ADHAN_ENABLED: 'namaz_adhan_enabled',
   LANGUAGE: 'namaz_language',
+  THEME_NAME: 'namaz_theme_name',
+  MENU_SIDE: 'namaz_menu_side',
+  VOICE_LANGUAGE: 'namaz_voice_language',
 };
 
 export type ThemeMode = 'light' | 'dark' | 'system';
@@ -123,6 +126,19 @@ export const storageService = {
     } catch {
       return 'both';
     }
+  },
+
+  /** These choices are read at once, so the app never opens with the wrong one first. */
+  getChoice: (key: 'THEME_NAME' | 'MENU_SIDE' | 'VOICE_LANGUAGE'): string | null => {
+    try {
+      return SecureStore.getItem(KEYS[key]);
+    } catch {
+      return null;
+    }
+  },
+
+  saveChoice: async (key: 'THEME_NAME' | 'MENU_SIDE' | 'VOICE_LANGUAGE', value: string): Promise<void> => {
+    await SecureStore.setItemAsync(KEYS[key], value);
   },
 
   saveThemeMode: async (mode: ThemeMode): Promise<void> => {

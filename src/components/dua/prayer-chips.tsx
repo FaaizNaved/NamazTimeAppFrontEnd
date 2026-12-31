@@ -1,9 +1,9 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { PRAYER_KEYS, PrayerKey, prayerLabel } from '@/constants/prayers';
-import { BorderRadius, Colors, Spacing } from '@/constants/theme';
+import { BorderRadius, Spacing } from '@/constants/theme';
 import { useTranslate } from '@/contexts/language-context';
-import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { useAppColors } from '@/hooks/use-app-colors';
 
 interface PrayerChipsProps {
   selected: PrayerKey[];
@@ -14,7 +14,7 @@ interface PrayerChipsProps {
 }
 
 export function PrayerChips({ selected, onPress, prayers = PRAYER_KEYS, first }: PrayerChipsProps) {
-  const theme = Colors[useAppColorScheme()];
+  const theme = useAppColors();
   const t = useTranslate();
 
   const chip = (key: string, label: string, isSelected: boolean, press: () => void) => (

@@ -3,7 +3,7 @@
  * Deep teal primary + gold accent with warm cream / dark navy backgrounds.
  */
 
-import { Platform } from 'react-native';
+import { Platform, type ViewStyle } from 'react-native';
 
 export const Colors = {
   light: {
@@ -51,6 +51,61 @@ export const Colors = {
     sliderTrack: '#374151',
   },
 };
+
+export type Palette = typeof Colors.light;
+
+type ThemeColors = Partial<Palette> & Pick<Palette, 'primary' | 'primaryLight' | 'accent'>;
+
+/** Everything not listed here comes from Colors. Dark versions keep the pure black background. */
+const THEMES = {
+  teal: { name: ['Teal', 'فیروزی'], light: Colors.light, dark: Colors.dark },
+  green: {
+    name: ['Green', 'سبز'],
+    light: { primary: '#1B6B3A', primaryLight: '#2E8B57', accent: '#C19A2E', background: '#F3F8F1', cardElevated: '#F7FBF5' },
+    dark: { primary: '#1F9D57', primaryLight: '#1B6B3A', accent: '#F0CB5B' },
+  },
+  blue: {
+    name: ['Blue', 'نیلا'],
+    light: { primary: '#1E4E8C', primaryLight: '#3B74BD', accent: '#CF9F35', background: '#F2F6FB', cardElevated: '#F7FAFD' },
+    dark: { primary: '#3B82F6', primaryLight: '#1E4E8C', accent: '#F5CC5E' },
+  },
+  purple: {
+    name: ['Purple', 'جامنی'],
+    light: { primary: '#5B3E96', primaryLight: '#7D5FBE', accent: '#C9963B', background: '#F7F4FB', cardElevated: '#FBF9FD' },
+    dark: { primary: '#9061F9', primaryLight: '#5B3E96', accent: '#F5CC5E' },
+  },
+  maroon: {
+    name: ['Maroon', 'میرون'],
+    light: { primary: '#8C2F45', primaryLight: '#B24A62', accent: '#C4923F', background: '#FBF4F3', cardElevated: '#FDF9F8' },
+    dark: { primary: '#E0567A', primaryLight: '#8C2F45', accent: '#F0C674' },
+  },
+  brown: {
+    name: ['Brown', 'بھورا'],
+    light: { primary: '#7A4E2D', primaryLight: '#A06C44', accent: '#C08A2B', background: '#F8F1E7', cardElevated: '#FCF8F2' },
+    dark: { primary: '#C2763A', primaryLight: '#7A4E2D', accent: '#F2C879' },
+  },
+} satisfies Record<string, { name: [english: string, urdu: string]; light: ThemeColors; dark: ThemeColors }>;
+
+export type ThemeName = keyof typeof THEMES;
+
+export const THEME_NAMES = Object.keys(THEMES) as ThemeName[];
+
+export function isThemeName(value: unknown): value is ThemeName {
+  return THEME_NAMES.some((name) => name === value);
+}
+
+export function themeLabel(name: ThemeName): [english: string, urdu: string] {
+  const [english, urdu] = THEMES[name].name;
+  return [english, urdu];
+}
+
+export function getPalette(name: ThemeName, scheme: 'light' | 'dark'): Palette {
+  const colors: ThemeColors = THEMES[name][scheme];
+  return { ...Colors[scheme], tint: colors.primary, slider: colors.primary, ...colors };
+}
+
+/** Rows holding the menu are not mirrored on an Urdu phone, so it stays on the side the user chose. */
+export const NotMirrored: ViewStyle = Platform.OS === 'web' ? {} : { direction: 'ltr' };
 
 export const Spacing = {
   xs: 4,

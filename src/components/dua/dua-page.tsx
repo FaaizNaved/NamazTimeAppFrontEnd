@@ -12,9 +12,9 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { isAudioFile, MediaPlayer } from '@/components/dua/media-player';
 import { prayerLabel } from '@/constants/prayers';
-import { BorderRadius, Colors, Spacing } from '@/constants/theme';
+import { BorderRadius, Spacing } from '@/constants/theme';
 import { useTranslate } from '@/contexts/language-context';
-import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { useAppColors } from '@/hooks/use-app-colors';
 import { Dua, mediaUri } from '@/services/dua-storage';
 import { formatTime, linkSource } from '@/utils/dua-format';
 
@@ -42,7 +42,7 @@ interface DuaPageProps {
 
 /** One dua. Scroll down for all its pictures; the parent swipes between duas. */
 export function DuaPage({ dua, width, active, onDelete }: DuaPageProps) {
-  const theme = Colors[useAppColorScheme()];
+  const theme = useAppColors();
   const t = useTranslate();
 
   return (

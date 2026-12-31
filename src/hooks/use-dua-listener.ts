@@ -16,22 +16,26 @@ export const LISTEN_LANGUAGES = [
 
 export type ListenLanguage = (typeof LISTEN_LANGUAGES)[number]['code'];
 
-type Message = [english: string, urdu: string];
+export type Message = [english: string, urdu: string];
 
-const PERMISSION_OFF: Message = [
+export const PERMISSION_OFF: Message = [
   'Microphone or speech permission is off. Turn it on in your phone settings.',
   'مائیکروفون کی اجازت بند ہے۔ فون کی ترتیبات میں اسے آن کریں۔',
 ];
-const NOTHING_HEARD: Message = [
+export const NOTHING_HEARD: Message = [
   'Nothing was heard. Turn the volume up and try again.',
   'کچھ سنائی نہیں دیا۔ آواز بڑھا کر دوبارہ کوشش کریں۔',
 ];
-const COULD_NOT_LISTEN: Message = [
+export const NOT_AVAILABLE: Message = [
+  'Speech recognition is not available on this phone.',
+  'اس فون پر آواز پہچاننے کی سہولت موجود نہیں۔',
+];
+export const COULD_NOT_LISTEN: Message = [
   'Could not listen. Please try again.',
   'سنا نہیں جا سکا۔ دوبارہ کوشش کریں۔',
 ];
 
-const ERROR_MESSAGES: Partial<Record<ExpoSpeechRecognitionErrorCode, Message>> = {
+export const ERROR_MESSAGES: Partial<Record<ExpoSpeechRecognitionErrorCode, Message>> = {
   'not-allowed': PERMISSION_OFF,
   'service-not-allowed': [
     'Speech recognition is turned off on this phone.',
@@ -58,7 +62,7 @@ const ERROR_MESSAGES: Partial<Record<ExpoSpeechRecognitionErrorCode, Message>> =
 };
 
 /** Matching language already downloaded on the phone, if there is one. */
-async function findOfflineLocale(language: ListenLanguage): Promise<string | null> {
+export async function findOfflineLocale(language: string): Promise<string | null> {
   try {
     if (!ExpoSpeechRecognitionModule.supportsOnDeviceRecognition()) return null;
     const { installedLocales } = await ExpoSpeechRecognitionModule.getSupportedLocales({});
@@ -139,12 +143,7 @@ export function useDuaListener() {
         return;
       }
       if (!ExpoSpeechRecognitionModule.isRecognitionAvailable()) {
-        setMessage(
-          t(
-            'Speech recognition is not available on this phone.',
-            'اس فون پر آواز پہچاننے کی سہولت موجود نہیں۔'
-          )
-        );
+        setMessage(t(...NOT_AVAILABLE));
         return;
       }
 

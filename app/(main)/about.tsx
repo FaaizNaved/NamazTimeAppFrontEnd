@@ -5,13 +5,13 @@ import QRCode from 'react-native-qrcode-svg';
 import { DeveloperCard } from '@/components/about/developer-card';
 import { ScreenHeader } from '@/components/common/screen-header';
 import { DEVELOPER, DEVELOPER_VCARD } from '@/constants/developer';
-import { BorderRadius, Colors, Spacing } from '@/constants/theme';
+import { BorderRadius, Spacing } from '@/constants/theme';
 import { useTranslate } from '@/contexts/language-context';
-import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { useAppColors } from '@/hooks/use-app-colors';
 
 /** Everything here is stored in the app, so it opens without internet. */
 export default function AboutScreen() {
-  const theme = Colors[useAppColorScheme()];
+  const theme = useAppColors();
   const t = useTranslate();
   const [qr, setQr] = useState<'contact' | 'card'>('contact');
 

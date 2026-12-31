@@ -1,27 +1,29 @@
 import React, { useState } from 'react';
 import { FlatList, Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenHeader } from '@/components/common/screen-header';
-import { BorderRadius, Colors, Spacing } from '@/constants/theme';
+import { BorderRadius, Spacing } from '@/constants/theme';
 import { useLanguage, useTranslate } from '@/contexts/language-context';
-import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { useAppColors } from '@/hooks/use-app-colors';
 import { DuaCard, useDuaVoice } from '@/components/namaz/dua-card';
 import { DUA_GROUPS } from '@/data/duas';
 import { NAMES } from '@/data/names';
 import { AYAT, FAMOUS_DUAS, KALMAS, SURAHS } from '@/services/library';
 
-type Tab = 'surahs' | 'ayat' | 'duas' | 'kalmas' | 'audio' | 'names';
+const TABS = ['surahs', 'ayat', 'duas', 'kalmas', 'audio', 'names'] as const;
+type Tab = (typeof TABS)[number];
 
 const ITEMS = { surahs: SURAHS, ayat: AYAT, duas: FAMOUS_DUAS, kalmas: KALMAS };
 
 export default function LibraryScreen() {
-  const theme = Colors[useAppColorScheme()];
+  const theme = useAppColors();
   const t = useTranslate();
   const router = useRouter();
+  const params = useLocalSearchParams<{ tab?: string }>();
   const { language } = useLanguage();
   const { hush, listen } = useDuaVoice();
-  const [tab, setTab] = useState<Tab>('surahs');
+  const [tab, setTab] = useState<Tab>(TABS.find((value) => value === params.tab) ?? 'surahs');
 
   const tabButton = (value: Tab, label: string) => {
     const selected = tab === value;

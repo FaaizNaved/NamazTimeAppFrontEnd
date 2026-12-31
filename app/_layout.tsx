@@ -4,10 +4,9 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
 
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { AppThemeProvider, useAppTheme } from '@/contexts/theme-context';
 import { LanguageProvider } from '@/contexts/language-context';
-import { Colors } from '@/constants/theme';
 import { registerAdhanNotificationHandlers } from '@/services/notification-handler';
 import { notificationService } from '@/services/notification-service';
 import { duaReminders } from '@/services/dua-reminders';
@@ -16,33 +15,15 @@ import {
   runLaunchScheduleRefresh,
 } from '@/services/background-scheduler';
 
-// Customize navigation themes to match our design system
-const LightTheme = {
-  ...DefaultTheme,
-  colors: {
-    ...DefaultTheme.colors,
-    background: Colors.light.background,
-    card: Colors.light.card,
-    text: Colors.light.text,
-    border: Colors.light.border,
-    primary: Colors.light.primary,
-  },
-};
-
-const NightTheme = {
-  ...DarkTheme,
-  colors: {
-    ...DarkTheme.colors,
-    background: Colors.dark.background,
-    card: Colors.dark.card,
-    text: Colors.dark.text,
-    border: Colors.dark.border,
-    primary: Colors.dark.primary,
-  },
-};
-
 function RootLayoutNav() {
-  const { colorScheme } = useAppTheme();
+  const { colorScheme, colors } = useAppTheme();
+
+  // The same colours for the navigation behind the screens.
+  const navigationTheme = useMemo(() => {
+    const base = colorScheme === 'dark' ? DarkTheme : DefaultTheme;
+    const { background, card, text, border, primary } = colors;
+    return { ...base, colors: { ...base.colors, background, card, text, border, primary } };
+  }, [colorScheme, colors]);
 
   useEffect(() => {
     void (async () => {
@@ -55,7 +36,7 @@ function RootLayoutNav() {
   }, []);
 
   return (
-    <NavigationThemeProvider value={colorScheme === 'dark' ? NightTheme : LightTheme}>
+    <NavigationThemeProvider value={navigationTheme}>
       <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
       <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
     </NavigationThemeProvider>

@@ -3,14 +3,15 @@ import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenHeader } from '@/components/common/screen-header';
-import { BorderRadius, Colors, Spacing } from '@/constants/theme';
+import { BorderRadius, Spacing } from '@/constants/theme';
 import { useLanguage, useTranslate } from '@/contexts/language-context';
-import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { useAppColors } from '@/hooks/use-app-colors';
+import { shareLibraryItem } from '@/services/dua-share';
 import { BISMILLAH, findLibraryItem } from '@/services/library';
 
 export default function LibraryItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const theme = Colors[useAppColorScheme()];
+  const theme = useAppColors();
   const t = useTranslate();
   const { language } = useLanguage();
   const router = useRouter();
@@ -74,6 +75,14 @@ export default function LibraryItemScreen() {
               {t('Add to My Duas', 'میری دعاؤں میں شامل کریں')}
             </Text>
           </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => shareLibraryItem(item).catch(() => {})}
+            accessibilityRole="button"
+            accessibilityLabel={t('Share', 'شیئر کریں')}
+            style={[styles.share, { borderColor: theme.primary }]}
+          >
+            <Ionicons name="share-social-outline" size={22} color={theme.primary} />
+          </TouchableOpacity>
         </View>
       ) : null}
     </View>
@@ -104,8 +113,16 @@ const styles = StyleSheet.create({
   },
   english: { fontSize: 15, lineHeight: 23, textAlign: 'center', marginTop: Spacing.sm },
   source: { fontSize: 13, textAlign: 'center', padding: Spacing.lg },
-  bottom: { padding: Spacing.lg, paddingBottom: Spacing.xxl, borderTopWidth: 1 },
+  share: {
+    width: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: BorderRadius.md,
+    borderWidth: 1,
+  },
+  bottom: { flexDirection: 'row', gap: Spacing.md, padding: Spacing.lg, paddingBottom: Spacing.xxl, borderTopWidth: 1 },
   add: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

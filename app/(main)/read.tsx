@@ -2,9 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius } from '@/constants/theme';
+import { Spacing, BorderRadius } from '@/constants/theme';
 import { useTranslate } from '@/contexts/language-context';
-import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { useAppColors } from '@/hooks/use-app-colors';
 import { ScreenHeader } from '@/components/common/screen-header';
 import { getParaRows, getSurahRows, getSurahs, PARA_NAMES, ReaderRow, rowKey } from '@/services/quran';
 import { downloadRows, isDownloaded, quranPlayer, usePlayer } from '@/services/quran-player';
@@ -24,7 +24,7 @@ const EVERY: { value: AppSettings['translateEvery']; label: [english: string, ur
 
 export default function ReadScreen() {
   const params = useLocalSearchParams<{ surah?: string; para?: string; autoplay?: string; from?: string }>();
-  const theme = Colors[useAppColorScheme()];
+  const theme = useAppColors();
   const t = useTranslate();
   const player = usePlayer();
   const list = useRef<FlatList<ReaderRow>>(null);

@@ -3,9 +3,9 @@ import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useFocusEffect } from 'expo-router';
 import * as Location from 'expo-location';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { Colors, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useTranslate } from '@/contexts/language-context';
-import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { useAppColors } from '@/hooks/use-app-colors';
 import { ScreenHeader } from '@/components/common/screen-header';
 import { getQiblaBearing } from '@/services/prayer-times';
 import { SavedLocation, storageService } from '@/services/storage-service';
@@ -18,7 +18,7 @@ const DIAL = 280;
 const ALIGNED_DEGREES = 5;
 
 export default function QiblaScreen() {
-  const theme = Colors[useAppColorScheme()];
+  const theme = useAppColors();
   const t = useTranslate();
   const [location, setLocation] = useState<SavedLocation | null>(null);
   const [heading, setHeading] = useState<{ degrees: number; accuracy: number } | null>(null);

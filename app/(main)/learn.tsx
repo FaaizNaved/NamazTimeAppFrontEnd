@@ -2,9 +2,9 @@ import React, { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius } from '@/constants/theme';
+import { Spacing, BorderRadius } from '@/constants/theme';
 import { useLanguage, useTranslate } from '@/contexts/language-context';
-import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { useAppColors } from '@/hooks/use-app-colors';
 import { ScreenHeader } from '@/components/common/screen-header';
 import { DuaCard, useDuaVoice } from '@/components/namaz/dua-card';
 import { PostureFigure } from '@/components/namaz/posture-figure';
@@ -15,7 +15,7 @@ const TABS = ['Wudu', 'Namaz', 'Rakats', 'Short surahs'] as const;
 const TABS_URDU = { Wudu: 'وضو', Namaz: 'نماز', Rakats: 'رکعتیں', 'Short surahs': 'چھوٹی سورتیں' };
 
 export default function LearnScreen() {
-  const theme = Colors[useAppColorScheme()];
+  const theme = useAppColors();
   const t = useTranslate();
   const { language } = useLanguage();
   const router = useRouter();
